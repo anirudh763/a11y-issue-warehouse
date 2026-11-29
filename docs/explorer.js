@@ -621,9 +621,6 @@
     }
     const link = $('d-link');
     link.href = issue.url;
-    let handoff=document.getElementById('d-cuereport');if(!handoff){handoff=el('a',{id:'d-cuereport',class:'btn',text:'Review source in CueReport'});link.parentNode.append(handoff);}
-    handoff.href='https://anirudh763.github.io/talkback-triage-pilot/#/check?source='+encodeURIComponent(issue.url);
-    handoff.title='Pass only this public source URL. Import remains explicit; no issue body is transferred.';
     link.textContent = `Open #${issue.number} on GitHub`;
     $('d-prev').disabled = detailIndex <= 0;
     $('d-next').disabled = detailIndex < 0 || detailIndex >= view.length - 1;
@@ -1137,7 +1134,7 @@
     cancelPendingSearch();state=emptyState();view=[];shown=PAGE;labelFind='';queryNotice='';earlySearchEdited=earlySortEdited=false;closeDetail();detailIndex=-1;returnFocus=null;
     $('q').value='';$('sort').value='created:desc';$('scenario').value='focus';$('taxonomy-sample').value='a11y';$('label-find')&&($('label-find').value='');
     for(const id of ['chips','query-status','copy-status','download-status','export-scope','manifest-filter','manifest-rows','manifest-shown','facet-list','quick-filters','timeline','timeline-table','taxonomy-basis','taxonomy-labels','taxonomy-bars','d-title','d-ref','d-facts','d-labels','d-why','d-live']){const node=$(id);if(node){if(id==='timeline-table')node.querySelector('tbody')?.replaceChildren();else node.replaceChildren();}}
-    $('query-status').hidden=true;$('clear').hidden=true;$('facet-summary').textContent='';$('count').dataset.count='';$('manifest-count').dataset.count='';$('d-link').textContent='';$('d-link').removeAttribute('href');$('d-cuereport')?.removeAttribute('href');$('d-prev').disabled=$('d-next').disabled=true;window.WarehousePages?.reset();
+    $('query-status').hidden=true;$('clear').hidden=true;$('facet-summary').textContent='';$('count').dataset.count='';$('manifest-count').dataset.count='';$('d-link').textContent='';$('d-link').removeAttribute('href');$('d-prev').disabled=$('d-next').disabled=true;window.WarehousePages?.reset();
     for(const a of document.querySelectorAll('a[href]')){try{const url=new URL(a.href,location.href);if(url.origin===location.origin&&url.search){url.search='';a.href=url.pathname+url.hash;}}catch{}}
     history.replaceState(null,'',location.pathname+location.hash);
     if(data&&!loadError){render();renderManifest();renderTaxonomy();}else{for(const id of ['manifest-count','manifest-apps'])$(id).textContent='unavailable';$('overview-status').textContent='Public snapshot unavailable.';}

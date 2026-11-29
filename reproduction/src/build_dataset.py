@@ -3,7 +3,7 @@
 Loads data/raw/ into a fresh SQLite file under reproduction/build/ with the repository's
 own loader (warehouse.load), then selects every classified issue from the issue_class
 view. Label 1 = accessibility issue (accessibility label, or a confirmed keyword hit);
-label 0 = date-matched comparison issue. See the repository README and DATA.md for how
+label 0 = date-matched comparison issue. See the repository README and handbook/DATA.md for how
 these were selected.
 
 Only the description (the GitHub issue body) is kept as text, as in the paper, which used

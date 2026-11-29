@@ -41,7 +41,7 @@ hash/date and DuckDB version on each row. Byte-for-byte Parquet reproducibility 
 the vendored DuckDB version and this single-threaded deterministic query path.
 
 DuckDB-Wasm and Apache Arrow JS versions, source links, licenses and file digests are recorded
-in [`vendor/NOTICE.md`](vendor/NOTICE.md) and [`vendor/SHA256SUMS`](vendor/SHA256SUMS). Run
+in [`vendor/NOTICE.md`](../docs/vendor/NOTICE.md) and [`vendor/SHA256SUMS`](../docs/vendor/SHA256SUMS). Run
 `scripts/vendor_duckdb_wasm.sh` to rebuild the local assets. The script downloads pinned
 packages from npm and official license texts; runtime pages require no CDN or third-party
 network access.

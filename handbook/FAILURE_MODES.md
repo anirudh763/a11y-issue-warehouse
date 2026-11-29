@@ -6,7 +6,7 @@ The cases below map to the local `data-provenance-qa` acceptance set. Current ev
 | --- | --- | --- |
 | Seeded train/validation/test split | Stable identity order and content hash; disjoint assignments; full coverage | Browser workbench test repeats JSONL and Parquet, compares hashes, checks all 2,643 IDs and all three splits. |
 | Upstream schema drift | Preserve input; quarantine rows with reasons; do not coerce malformed records | Model test changes an integer field to text and checks the original record plus quarantine reason. |
-| Read-only SQL | Parse a real single SELECT AST; reject mutations, extra statements, file/network/extension access and abusive grammar | Browser test exercises DuckDB query success and representative rejected statements. Bounds are documented in `docs/SQL_WORKBENCH.md`. |
+| Read-only SQL | Parse a real single SELECT AST; reject mutations, extra statements, file/network/extension access and abusive grammar | Browser test exercises DuckDB query success and representative rejected statements. Bounds are documented in the [SQL workbench reference](SQL_WORKBENCH.md). |
 | Empty results | Preserve output columns and clear stale rows | Browser test runs a nonempty query followed by a zero-row query. |
 | Snapshot manifest mismatch | Verify actual snapshot bytes; fail closed and allow re-verification | Browser test corrupts the manifest digest, checks SQL/split are disabled, then retries successfully. |
 | Deterministic exports | Real CSV, JSONL and Parquet; formula protection; schema and content checks; reread before download | Browser test verifies CSV/JSONL and native Parquet readback, framing, repeated hashes and leading-whitespace formula neutralization. |

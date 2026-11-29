@@ -1,0 +1,32 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "",
+  "outputDirectory": "docs",
+  "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
+    {
+      "source": "/:asset(.*\\.wasm)",
+      "headers": [
+        { "key": "Content-Type", "value": "application/wasm" }
+      ]
+    }
+  ],
+  "rewrites": [
+    { "source": "/overview", "destination": "/index.html" },
+    { "source": "/workbench", "destination": "/index.html" },
+    { "source": "/reports", "destination": "/index.html" },
+    { "source": "/settings", "destination": "/index.html" },
+    { "source": "/taxonomy", "destination": "/index.html" },
+    { "source": "/export", "destination": "/index.html" },
+    { "source": "/system", "destination": "/index.html" }
+  ]
+}

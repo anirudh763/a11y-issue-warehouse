@@ -137,6 +137,33 @@ test('public navigation and historical links use one usable path per destination
   assert.equal(response.status, 404);
 });
 
+test('protected hosting can authorize same-origin public data requests', async () => {
+  const context = await ctx.browser.newContext({ serviceWorkers: 'block' });
+  try {
+    await context.addCookies([{ name: 'preview_session', value: 'example', url: ctx.base, httpOnly: true }]);
+    const expected = new Set(['/data/issues.json', '/data/manifest.json', '/data/overview.json']);
+    const authorized = new Set();
+    await context.route(url => url.origin === new URL(ctx.base).origin && expected.has(url.pathname), async route => {
+      const request = route.request();
+      const cookie = (await request.allHeaders()).cookie;
+      if (cookie !== 'preview_session=example') {
+        await route.fulfill({ status: 401, body: 'Preview sign-in required' });
+        return;
+      }
+      authorized.add(new URL(request.url()).pathname);
+      await route.continue();
+    });
+    const page = await context.newPage();
+    await page.goto(ctx.base);
+    await page.waitForSelector('html[data-ready]', { timeout: 10000 });
+    assert.equal(await page.locator('html').getAttribute('data-ready'), 'true');
+    assert.deepEqual(authorized, expected);
+    assert.ok(await page.locator('#overview-comparison').isVisible());
+  } finally {
+    await context.close();
+  }
+});
+
 test('keyboard Browse, pagination, issue detail and verified filtered export', async () => {
   const page = await open('/', { width: 1440 });
   try {

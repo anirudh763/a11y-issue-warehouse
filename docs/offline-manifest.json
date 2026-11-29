@@ -1,7 +1,7 @@
 {
   "app": "issue-warehouse",
   "appVersion": null,
-  "version": "6edaff990d19af96",
+  "version": "634cc7ca80987c61",
   "files": [
     {
       "path": "index.html",
@@ -96,8 +96,8 @@
     {
       "path": "sql-workbench.js",
       "mime": "javascript",
-      "bytes": 18833,
-      "sha256": "438065429c9b1a9f5e8ba2abdfc73bd12ca70d4da93c1ddd245d77151d23f1c0"
+      "bytes": 18880,
+      "sha256": "21c24a8fba40d07cbb85b9c8d0b0215d0fc57a9b6a53d697f21a6e002e3589a1"
     },
     {
       "path": "sql-worker.js",
@@ -114,8 +114,8 @@
     {
       "path": "explorer.js",
       "mime": "javascript",
-      "bytes": 55236,
-      "sha256": "f1b61ca50123394cc2c962bb336727b29a5e5fe49f6c8947eb891e55acf730cf"
+      "bytes": 55330,
+      "sha256": "f8506998fdd4d669f22f9297db30a4cfae3c42a716bd7ddee27c01341a391ec5"
     },
     {
       "path": "data/issues.json",

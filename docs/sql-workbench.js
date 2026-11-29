@@ -99,7 +99,7 @@
   }
 
   async function fetchManifest() {
-    const response = await fetch(asset('data/manifest.json'), { credentials: 'omit', signal: AbortSignal.timeout(10000) });
+    const response = await fetch(asset('data/manifest.json'), { mode: 'same-origin', credentials: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(10000) });
     if (!response.ok) throw new Error(`Manifest request failed (HTTP ${response.status}).`);
     const reader = response.body.getReader(); const chunks = []; let size = 0;
     while (true) {

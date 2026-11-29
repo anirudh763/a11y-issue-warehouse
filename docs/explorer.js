@@ -1010,7 +1010,7 @@
     if(!shellWired){wireShell();shellWired=true;}
     showRoute(window.WarehousePages.parse(), false);
     try {
-      const res = await fetch('/data/issues.json', { credentials: 'omit', signal: AbortSignal.timeout(10000) });
+      const res = await fetch('/data/issues.json', { mode: 'same-origin', credentials: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(10000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const buf = await readBounded(res, 10_000_000);
       data = JSON.parse(new TextDecoder('utf-8').decode(buf));
@@ -1047,7 +1047,7 @@
 
   async function loadOverview() {
     try {
-      const response = await fetch('/data/overview.json', { credentials: 'omit', signal: AbortSignal.timeout(10000) });
+      const response = await fetch('/data/overview.json', { mode: 'same-origin', credentials: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(10000) });
       if (!response.ok) throw Error(`HTTP ${response.status}`);
       const summary = JSON.parse(new TextDecoder().decode(await readBounded(response, 8192)));
       const groups = ['accessibility', 'comparison'];

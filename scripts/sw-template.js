@@ -12,7 +12,7 @@ async function prepareFiles() {
  const cache = await caches.open(CACHE);
  for (const [url, file] of paths) {
   if (await cache.match(url)) continue;
-  const response = await fetch(new Request(url, {cache:'reload', credentials:'omit'}));
+  const response = await fetch(new Request(url, {cache:'reload', mode:'same-origin', credentials:'same-origin', redirect:'error'}));
   if (!response.ok || response.redirected || !response.headers.get('content-type')?.toLowerCase().includes(file.mime)) throw Error('Required offline asset unavailable: '+file.path);
   const bytes = await response.clone().arrayBuffer();
   if (hex(await crypto.subtle.digest('SHA-256', bytes)) !== file.sha256) throw Error('Build mismatch: '+file.path);
@@ -49,7 +49,7 @@ self.addEventListener('fetch', (event) => {
   if(hit) return hit;
   // An evicted asset must still belong to this exact build; never mix new Wasm/JS into old HTML.
   try {
-   const response = await fetch(new Request(key, {cache:'reload',credentials:'omit'})), file=paths.get(key);
+   const response = await fetch(new Request(key, {cache:'reload', mode:'same-origin', credentials:'same-origin', redirect:'error'})), file=paths.get(key);
    if(!response.ok || !response.headers.get('content-type')?.toLowerCase().includes(file.mime) || hex(await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer())) !== file.sha256) throw Error('Build unavailable');
    await cache.put(key,response.clone()); return response;
   } catch {

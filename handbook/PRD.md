@@ -12,7 +12,7 @@ Issue Warehouse lets a researcher inspect how a dated sample of public Android i
 
 The [committed summary](../results/summary.md) reports a pooled median of 71.8 days to close among 1,061 closed records selected for accessibility and 24.0 days among 1,184 closed comparison records. The comparison describes the sampled closed records. Repository labels and keyword selection are weak labels. The classifier evaluates predictions against these labels, and the groups cannot establish causality or identify which records are verified bugs.
 
-The proposed hosted explorer starts in a public guest workflow. It leaves private imports, accounts, server workspaces, cloud sync and encrypted backup unlinked. The published snapshot excludes issue bodies and identity fields. Every export retains its filter scope and the existing provenance and verification protections. See the [data card](../DATA.md) for redistribution and removal details.
+The proposed hosted explorer starts in a public guest workflow. It leaves private imports, accounts, server workspaces, cloud sync and encrypted backup unlinked. The published snapshot excludes issue bodies and identity fields. Every export retains its filter scope and the existing provenance and verification protections. See the [data card](DATA.md) for redistribution and removal details.
 
 ## Acceptance
 

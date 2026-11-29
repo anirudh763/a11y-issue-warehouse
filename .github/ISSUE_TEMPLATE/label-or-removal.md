@@ -9,6 +9,6 @@ labels: data
 **What is wrong, or why should it be removed?**
 For example: "a release note, not an accessibility report", or "I filed it and want it out of this copy".
 
-Note: the samples are weak labels by design (see "Known label noise" in the README). A wrong
-label is recorded as known noise; it is not hand-corrected in the data, so the pipeline stays
-reproducible. Removal requests from the person who filed an issue are honoured.
+Selection rules produce weak labels. Reports about misclassified issues record label noise
+while preserving the reproducible snapshot. Removal requests from the person who filed an issue
+are honoured. [Selection and removal policy](https://github.com/anirudh763/a11y-issue-warehouse/blob/main/handbook/DATA.md)

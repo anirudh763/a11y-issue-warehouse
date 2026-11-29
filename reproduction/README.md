@@ -21,7 +21,7 @@ existing GitHub-issue data. A four-question summary of the paper is in
 
 The repository's warehouse, rebuilt from the committed raw pages in `data/raw/` (no
 network): GitHub issues from 15 open-source Android apps, an accessibility class and a
-date-matched comparison sample (see the main README and `DATA.md`).
+date-matched comparison sample (see the [project README](../README.md) and [data card](../handbook/DATA.md)).
 
 - **Weak labels.** Label 1 = the issue carries the app's accessibility label, or was
   returned by the keyword search (`talkback`, `screen reader`, `accessibility`, `a11y`)
@@ -41,7 +41,7 @@ date-matched comparison sample (see the main README and `DATA.md`).
   (49.4%; 583 of 1,187 in the full warehouse view, 49.1%) but 1,149 of all 2,452 issues
   (46.9%). Either way a random split puts many fenix issues in both train and test, which
   is exactly why the leave-one-app-out and duplicate-grouped splits are reported.
-- **Positives without a search word.** The main README counts 114 positives whose title
+- **Positives without a search word.** The [warehouse classifier results](../results/classifier_overall.csv) count 114 positives whose title
   and body contain no search word. Counted other ways on the same data: 119 positives in
   the warehouse view came only from the label query (not confirmed keyword hits; a few of
   them do contain a word but the keyword search did not return them), 118 of those are
@@ -104,7 +104,7 @@ from the minimised pages and their hashes are unchanged, so no method result cha
 the original pages in git history.
 
 2026-11-13, later: real contact email addresses in titles and bodies were replaced with
-`[email redacted]` (13 matches in 9 pages; rules and counts in `../DATA.md`). Six of the 2,452
+`[email redacted]` (13 matches in 9 pages; rules and counts in the [data card](../handbook/DATA.md)). Six of the 2,452
 descriptions used here changed, so `dataset.csv` (`7610c59c…` → `c5d3ef6a…`) and
 `preprocessed.csv` (`97e224a6…` → `eaf02f86…`) changed, and the raw-pages hash went from
 `8eeebf81…` to `9ff51724…`. The dataset counts, the duplicate groups and the search-word

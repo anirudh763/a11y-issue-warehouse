@@ -6,6 +6,12 @@
   Overview shows pooled closure results from the generated analysis summary. Browse pages
   its records, and issue details carry the current filter selection into Export.
   Help contains the offline controls.
+- Serve the static explorer from Vercel with explicit route rewrites, Wasm MIME,
+  and response headers. Update canonical and share metadata, remove cross-app links
+  from the public interface and refresh the offline cache.
+- Document the snapshot and its limits in a shorter README. Move technical references
+  to the handbook and optional services to [proposals](proposals/README.md).
+
 - Add `make all` for the offline rebuild, report missing GitHub credentials and network
   failures during collection, and use Playwright's browser by default in standalone tests.
 - Pin the test and analysis dependencies to the methods lock. CI rebuilds the results from
@@ -31,7 +37,7 @@
   `[email redacted]` (11 matches in 8 issues; 13 in 9 of the 496 pages). Placeholder,
   role/no-reply, add-on-ID and non-free-mail code-literal strings are kept. `extract` redacts on save;
   `python3 -m warehouse.extract --redact DIR` rewrites saved pages (idempotent). Rules and
-  counts in DATA.md; `tests/test_redact.py`. Git history is not rewritten.
+  counts in the [data card](handbook/DATA.md); `tests/test_redact.py`. Git history is not rewritten.
 - `reproduction/requirements.lock` pins the versions that produced `reproduction/results/`.
 - Rebuilt outputs: `results/`, the label shares and the README's warehouse numbers are
   byte-identical; the explorer data changes in one title (fenix#28360 reads
@@ -61,7 +67,7 @@ unchanged by the usability changes below.
   `milestone.creator` (logins, avatar and profile URLs), which nothing used. `extract` drops
   them on save; `--minimise DIR` rewrote the 496 committed pages. Warehouse, label shares,
   `results/`, the explorer data and the reproduction inputs are byte-identical afterwards.
-  Test fixtures use placeholder authors. DATA.md states the licence basis, the removal route
+  Test fixtures use placeholder authors. The [data card](handbook/DATA.md) states the licence basis, the removal route
   and what personal data remains in issue text.
 - `warehouse.__version__`, printed by `python3 -m warehouse.load --version` and
   `python3 -m warehouse.export_site --version`, with a test that it matches the top release

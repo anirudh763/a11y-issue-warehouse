@@ -1,4 +1,4 @@
-"""README numbers about label-only issues and the fenix share match analysis/label_shares.py."""
+"""Data handbook numbers match the label-share calculation."""
 import re
 import sqlite3
 import sys
@@ -11,7 +11,7 @@ from warehouse.load import load
 sys.path.insert(0, str(ROOT / "analysis"))
 from label_shares import compute, sentences  # noqa: E402
 
-README = ROOT / "README.md"
+DATA_HANDBOOK = ROOT / "handbook" / "DATA.md"
 COUNT_RE = re.compile(r"([\d,]+) of the ([\d,]+) (accessibility-sample issues|classified issues|loaded issues)")
 
 
@@ -41,7 +41,7 @@ def allowed(s):
 
 
 def check(text, s):
-    """Return the problems; an empty list means README and the computed numbers agree."""
+    """Return differences between the data handbook and the computed numbers."""
     text = flat(text)
     problems = [f"missing: {line}" for line in sentences(s) if flat(line) not in text]
     ok = allowed(s)
@@ -55,8 +55,8 @@ def test_values_have_the_expected_definitions(shares):
     assert shares["fenix_positives"] <= shares["fenix_classified"] <= shares["fenix_loaded"]
 
 
-def test_readme_numbers_match_the_computed_ones(shares):
-    assert check(README.read_text(), shares) == []
+def test_handbook_numbers_match_the_computed_ones(shares):
+    assert check(DATA_HANDBOOK.read_text(encoding="utf-8"), shares) == []
 
 
 @pytest.mark.parametrize("old,new", [("583 of the 1,187", "584 of the 1,187"), ("(49.1%)", "(49%)"),
@@ -64,6 +64,6 @@ def test_readme_numbers_match_the_computed_ones(shares):
                                      ("119 are labelled", "118 are labelled"),
                                      ("1,149 of the 2,477", "1,149 of the 2,452")])
 def test_an_edited_number_is_caught(shares, old, new):
-    text = README.read_text()
+    text = DATA_HANDBOOK.read_text(encoding="utf-8")
     assert old in text
     assert check(text.replace(old, new), shares) != []

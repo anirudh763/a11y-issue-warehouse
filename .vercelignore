@@ -1,0 +1,7 @@
+# Only the prebuilt explorer and its deployment configuration are needed.
+/*
+!/.vercelignore
+!/vercel.json
+!/docs/
+/docs/.nojekyll
+/docs/screenshots/

@@ -1,13 +1,13 @@
 {
   "app": "issue-warehouse",
   "appVersion": null,
-  "version": "44415dc96a6f1427",
+  "version": "6edaff990d19af96",
   "files": [
     {
       "path": "index.html",
       "mime": "text/html",
-      "bytes": 48971,
-      "sha256": "beef07c46cdc541d91c1972dd83cb20affd7833c891903e8b29804dd170b99f7"
+      "bytes": 48934,
+      "sha256": "302c27d7da6dc8c2b8d2702b103b84c5acd3c29b407218163f180ca4d3a02ad4"
     },
     {
       "path": "canonical.js",

@@ -1,4 +1,6 @@
-# Issue Warehouse: mobile and offline launch
+# Offline cache and installation
+
+These notes cover the main-branch explorer and its legacy local features. The separate explorer draft changes how visitors reach its offline controls. See the [current deployment reference](ARCHITECTURE.md#static-deployment).
 
 ## Capability boundary
 
@@ -15,7 +17,7 @@
 
 `docs/offline-manifest.json` enumerates actual public assets, sizes and SHA-256. Each required response must have the expected MIME, successful status and digest before the worker installs. No HTML fallback is returned for code, Wasm, worker or API requests. Cache-first reads stay on the installed build; cache misses fetch only matching bytes. No arbitrary URL, authenticated response, private capture/report, bearer token or generated export is cached.
 
-Scope is relative to `/a11y-issue-warehouse/` on Pages, and remains relative on a local server. Four Pages apps share an origin: prefixes avoid accidental collisions, not malicious same-origin access.
+The worker scope follows the served directory. On Vercel it is the app’s root, `/`. The prior GitHub Pages deployment used the project path `/a11y-issue-warehouse/`, and the loopback regression still exercises a project subdirectory.
 
 An update waits. Review update requires explicit saved/exported-work confirmation. Other open app tabs block acceptance. Controller change reloads only after that action. Failed installation deletes only its incomplete candidate cache; existing releases, saved work and other apps are preserved. Old version caches are retained until explicit Clear this app’s offline copy; storage therefore grows by a build’s public-asset size per successful release. Use the scoped clear action to reclaim storage after exporting work. Browser eviction can remove cached assets regardless of readiness previously shown.
 
@@ -31,4 +33,4 @@ Optional checklist state uses app/schema/profile IDs; guest progress is separate
 
 Rebuild after every public asset change with `node scripts/build-pwa.cjs`. The offline version includes file digests and the worker template. Run `node tests/web/pwa-launch.cjs` with Playwright's Chromium or set `CHROME_PATH` to another executable. The tests use real service workers under the project subdirectory and real local engines.
 
-No native SDK, Capacitor scaffold, cloud resource, analytics, subscription or deployment is introduced. Physical-device installation, on-screen keyboard behavior and store eligibility require separate device verification.
+Physical-device installation, on-screen keyboard behavior and store eligibility require separate device verification.

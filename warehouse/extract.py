@@ -32,29 +32,62 @@ API = "https://api.github.com/"
 SEARCH_CAP = 1000   # GitHub returns at most 1,000 results per search query
 PER_PAGE = 100
 PAUSE = 2.1         # seconds between calls: the search limit is 30 requests a minute
+CREDENTIALS_REQUIRED = "GitHub credentials are required. Run gh auth login or set GITHUB_TOKEN."
+GITHUB_UNREACHABLE = "Could not reach GitHub. Check your network connection and retry."
 
 
 # ---------- transport ----------
 
+class GitHubFetchError(RuntimeError):
+    """An actionable, credential-free error from the GitHub transport."""
+
+
+def gh_get(gh, path):
+    try:
+        output = subprocess.run(
+            [gh, "api", "--hostname", "github.com", "-i", path],
+            capture_output=True, text=True, timeout=60,
+        ).stdout
+        parts = re.split(r"\r?\n\r?\n", output, maxsplit=1)
+        status = re.match(r"HTTP/\S+ (\d{3})\b", parts[0])
+        if len(parts) == 2 and status:
+            head, body = parts
+            headers = {}
+            for line in head.splitlines()[1:]:
+                name, separator, value = line.partition(":")
+                if separator:
+                    headers[name.strip().lower()] = value.strip()
+            return int(status.group(1)), headers, body
+
+        # gh reports missing credentials and transport failures without HTTP output.
+        # Check its local credential store without retaining the token or CLI diagnostics.
+        auth = subprocess.run(
+            [gh, "auth", "token", "--hostname", "github.com"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        raise GitHubFetchError(GITHUB_UNREACHABLE) from None
+    raise GitHubFetchError(CREDENTIALS_REQUIRED if auth.returncode else GITHUB_UNREACHABLE)
+
+
 def http_get(path):
     """GET an API path. Returns (status, headers with lower-case names, body text)."""
-    if shutil.which("gh"):
-        out = subprocess.run(["gh", "api", "-i", path], capture_output=True, text=True).stdout
-        head, _, body = re.split(r"(\r?\n\r?\n)", out, maxsplit=1) if out else ("", "", "")
-        lines = head.splitlines()
-        status = int(lines[0].split()[1]) if lines else 0
-        headers = dict((k.strip().lower(), v.strip())
-                       for k, v in (line.split(":", 1) for line in lines[1:] if ":" in line))
-        return status, headers, body
+    gh = shutil.which("gh")
+    if gh:
+        return gh_get(gh, path)
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    if not token:
+        raise GitHubFetchError(CREDENTIALS_REQUIRED)
     req = urllib.request.Request(API + path, headers={
-        "Accept": "application/vnd.github+json", "User-Agent": "a11y-issue-warehouse"})
-    if os.environ.get("GITHUB_TOKEN"):
-        req.add_header("Authorization", "Bearer " + os.environ["GITHUB_TOKEN"])
+        "Accept": "application/vnd.github+json", "User-Agent": "a11y-issue-warehouse",
+        "Authorization": "Bearer " + token})
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:
             return resp.status, {k.lower(): v for k, v in resp.headers.items()}, resp.read().decode()
     except urllib.error.HTTPError as err:
         return err.code, {k.lower(): v for k, v in err.headers.items()}, err.read().decode()
+    except (urllib.error.URLError, TimeoutError):
+        raise GitHubFetchError(GITHUB_UNREACHABLE) from None
 
 
 def wait_seconds(headers, now):
@@ -73,10 +106,12 @@ def fetch_json(path, get=http_get, sleep=time.sleep, now=time.time, max_tries=6)
         if status == 200:
             sleep(PAUSE)
             return json.loads(body)
+        if status == 401:
+            raise GitHubFetchError("GitHub rejected the credentials (HTTP 401). " + CREDENTIALS_REQUIRED)
         if status not in (403, 429):
-            raise RuntimeError(f"GET {path} -> HTTP {status}: {body[:200]}")
+            raise GitHubFetchError(f"GitHub request failed with HTTP {status}.")
         sleep(wait_seconds(headers, now()))
-    raise RuntimeError(f"GET {path}: still rate limited after {max_tries} tries")
+    raise GitHubFetchError(f"GitHub is still rate limited after {max_tries} tries. Retry later.")
 
 
 def search_path(query, page, per_page=PER_PAGE):
@@ -285,7 +320,10 @@ def main():
         print(f"{minimise(args.minimise)} pages rewritten without people objects")
         return
     config = json.loads(pathlib.Path(args.config).read_text())
-    log = run(config, args.raw, args.log, since=args.since, resume=args.resume)
+    try:
+        log = run(config, args.raw, args.log, since=args.since, resume=args.resume)
+    except GitHubFetchError as error:
+        ap.exit(1, f"GitHub collection failed. {error}\n")
     print(f"{len(log)} queries, {sum(q['pages'] for q in log)} pages -> {args.raw}")
 
 

@@ -1,5 +1,8 @@
 import datetime as dt
 import json
+import subprocess
+import sys
+import urllib.error
 
 import pytest
 
@@ -53,6 +56,66 @@ def test_http_get_parses_gh_output(monkeypatch):
     status, headers, body = extract.http_get("search/issues?q=x")
     assert (status, headers["retry-after"], headers["x-ratelimit-remaining"]) == (403, "9", "0")
     assert json.loads(body) == {"a": 1}
+
+
+def test_collection_requires_credentials_without_gh(monkeypatch):
+    monkeypatch.setattr(extract.shutil, "which", lambda name: None)
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.delenv("GH_TOKEN", raising=False)
+
+    def unexpected_request(*args, **kwargs):
+        pytest.fail("An unauthenticated collection should fail before requesting GitHub")
+
+    monkeypatch.setattr(extract.urllib.request, "urlopen", unexpected_request)
+    with pytest.raises(RuntimeError, match="gh auth login.*GITHUB_TOKEN"):
+        extract.http_get("search/issues?q=x")
+
+
+@pytest.mark.parametrize("has_token", [False, True])
+def test_gh_failure_diagnoses_authentication_or_network(monkeypatch, has_token):
+    monkeypatch.setattr(extract.shutil, "which", lambda name: "gh")
+
+    def gh(args, **kwargs):
+        if args[1] == "api":
+            return subprocess.CompletedProcess(args, 1, "", "private diagnostic")
+        assert args[1:3] == ["auth", "token"]
+        assert kwargs["stdout"] == kwargs["stderr"] == subprocess.DEVNULL
+        return subprocess.CompletedProcess(args, 0 if has_token else 1)
+
+    monkeypatch.setattr(extract.subprocess, "run", gh)
+    expected = "network connection" if has_token else "gh auth login.*GITHUB_TOKEN"
+    with pytest.raises(RuntimeError, match=expected) as error:
+        extract.http_get("search/issues?q=x")
+    assert "private diagnostic" not in str(error.value)
+
+
+def test_collection_cli_reports_offline_failure_without_traceback(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(extract.shutil, "which", lambda name: None)
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+
+    def cannot_connect(*args, **kwargs):
+        raise urllib.error.URLError("private connection diagnostic")
+
+    monkeypatch.setattr(extract.urllib.request, "urlopen", cannot_connect)
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps({
+        "created_from": "2008-01-01", "keyword_query": "talkback", "repos": [{"repo": "o/r"}],
+    }))
+    raw = tmp_path / "raw"
+    log = tmp_path / "queries.json"
+    monkeypatch.setattr(sys, "argv", [
+        "warehouse.extract", "--config", str(config), "--raw", str(raw), "--log", str(log),
+    ])
+
+    with pytest.raises(SystemExit) as error:
+        extract.main()
+    assert error.value.code == 1
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert "network connection" in output.err
+    assert "private connection diagnostic" not in output.err
+    assert "test-token" not in output.err
+    assert not raw.exists() and not log.exists()
 
 
 # ---------- pagination and date splitting ----------

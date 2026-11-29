@@ -25,7 +25,7 @@ Run the product-flow regression with `cd tests/web && npm run test:repair`. Set 
 
 Repair domain verification on 2026-11-16: `make test` **105 passed, 0 skipped** with the isolated policy-test environment; `python -m pytest -q reproduction/tests` **39 passed**; `make load check site-check` completed, with zero changed issue rows and the pre-existing 180 keyword-hit finding documented below. Raw data, research reproduction, model/export contracts and source rights remain unchanged. Frontend verification: `npm test` passed **99 browser tests + 17 launch/unit tests**, with **38 sync checks**; the focused repair driver passed both scenarios, independent CSV/JSON readbacks and **24 axe scans**. The PWA regression passed actual offline reload/export, update, cache eviction, and failed-update recovery; native installation/share tests are explicitly component-only where mocked.
 
-Frontend verification: `CHROME_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' make e2e` and `node tests/web/direct-routes.test.mjs`. Set `WAREHOUSE_BASE_URL=http://127.0.0.1:3005` for the direct suite against the running service. Python verification used Python 3.11 with the existing `requirements.txt`: `make test PY=.venv/bin/python` and `.venv/bin/python -m pytest -q reproduction/tests`. See the [runtime verification summary](docs/verification/runtime.md) for focused server checks and portable setup; local run artifacts are not published. DM Sans is bundled locally with its OFL licence; existing Atkinson assets are preserved.
+Frontend verification used `make e2e` and `node tests/web/direct-routes.test.mjs` with a `CHROME_PATH` override. Set `WAREHOUSE_BASE_URL=http://127.0.0.1:3005` for the direct suite against the running service. Python verification used Python 3.11 with the requirements at the time: `make test PY=.venv/bin/python` and `.venv/bin/python -m pytest -q reproduction/tests`. See the [runtime verification summary](docs/verification/runtime.md) for focused server checks and portable setup; local run artifacts are not published. DM Sans is bundled locally with its OFL licence; existing Atkinson assets are preserved.
 
 
 [CI](https://github.com/anirudh763/a11y-issue-warehouse/actions)
@@ -166,14 +166,17 @@ Browse, SQL, deterministic splits, provenance and CSV/JSONL/Parquet exports are 
 Use Python 3.12 or 3.13 and `make`. After installing dependencies, analysis uses the committed raw pages offline.
 
 ```
-pip install -r requirements.txt   # pytest, pandas, scikit-learn (pipeline itself is stdlib only)
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+make all       # offline: load the committed pages, check, analyze and export
 make serve     # build everything the explorer needs and serve it on http://localhost:8000/
 make test      # unit tests, no network
 make load      # data/raw/ -> data/warehouse.db
 make check     # data-quality checks
 make analyze   # analysis SQL and classifier -> results/
 make benchmark # optional: measure index timing on this machine
-make data      # optional: re-fetch everything from GitHub (about 20 minutes, needs gh or GITHUB_TOKEN)
+make data      # optional refresh: needs network and authenticated gh or GITHUB_TOKEN
 ```
 
 ## Results

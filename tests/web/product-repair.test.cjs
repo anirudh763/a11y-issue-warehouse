@@ -18,7 +18,7 @@ let browser;
 (async () => {
  if (!process.env.WAREHOUSE_BASE_URL) await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const base = process.env.WAREHOUSE_BASE_URL || 'http://127.0.0.1:' + server.address().port;
- browser = await chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
+ browser = await chromium.launch(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {});
  const context = await browser.newContext({acceptDownloads:true,serviceWorkers:process.env.WAREHOUSE_BASE_URL?'allow':'block',viewport:{width:1440,height:900}}), page = await context.newPage();
  if(evidence) fs.mkdirSync(evidence,{recursive:true});
  page.setDefaultTimeout(8000);

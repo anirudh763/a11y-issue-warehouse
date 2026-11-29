@@ -18,11 +18,16 @@ You need Python 3.12 or 3.13 and `make`. The loader uses the standard library. T
 and analysis need the packages in `requirements.txt`.
 
 ```bash
-pip install -r requirements.txt
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+make all          # load, check, analyze and export from committed raw pages, offline
 make serve        # builds data/warehouse.db and the explorer data, then serves http://localhost:8000/
 make test         # unit tests, no network
-make check        # data-quality checks
 ```
+
+Only installation needs network access for that rebuild. Refreshing the source with
+`make data` requires network access and an authenticated GitHub CLI or `GITHUB_TOKEN`.
 
 The browser test needs Node 20+, Playwright and axe-core:
 
@@ -30,6 +35,8 @@ The browser test needs Node 20+, Playwright and axe-core:
 cd tests/web && npm ci && npx playwright install chromium && cd ../..
 make e2e
 ```
+
+The browser scripts use Playwright's Chromium. Set `CHROME_PATH` to use a different browser executable.
 
 ## Before you open a pull request
 

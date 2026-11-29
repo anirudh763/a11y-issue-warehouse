@@ -1,8 +1,9 @@
 import copy
 import shutil
 import sqlite3
+from contextlib import closing
 
-from conftest import RAW
+from conftest import RAW, ROOT
 from warehouse.extract import read_page, write_page
 from warehouse.load import load
 
@@ -33,6 +34,34 @@ def test_second_load_changes_zero_rows(tmp_path):
     assert dump(db) == before
     runs = sqlite3.connect(db).execute("SELECT mode, rows_changed FROM load_runs ORDER BY id").fetchall()
     assert len(runs) == 2 and runs[1] == ("full", 0)
+
+
+def test_committed_snapshot_rebuilds_identical_data_and_schema(tmp_path):
+    first = tmp_path / "first.db"
+    second = tmp_path / "second.db"
+    raw = ROOT / "data" / "raw"
+
+    first_run = load(first, raw)
+    second_run = load(second, raw)
+    assert first_run["rows_changed"] == second_run["rows_changed"] > 0
+    assert dump(first) == dump(second)
+
+    schema_query = "SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY type, name"
+    class_query = "SELECT * FROM issue_class ORDER BY issue_id"
+    audit_query = "SELECT mode, rows_changed FROM load_runs ORDER BY id"
+    with closing(sqlite3.connect(first)) as conn, closing(sqlite3.connect(second)) as rebuilt:
+        schema = conn.execute(schema_query).fetchall()
+        classes = conn.execute(class_query).fetchall()
+        assert schema == rebuilt.execute(schema_query).fetchall()
+        assert classes == rebuilt.execute(class_query).fetchall()
+        assert classes
+
+        assert load(second, raw)["rows_changed"] == 0
+        assert dump(first) == dump(second)
+        assert rebuilt.execute(schema_query).fetchall() == schema
+        assert rebuilt.execute(class_query).fetchall() == classes
+        assert conn.execute(audit_query).fetchall() == [("full", first_run["rows_changed"])]
+        assert rebuilt.execute(audit_query).fetchall() == [("full", second_run["rows_changed"]), ("full", 0)]
 
 
 def later_page(tmp_path, name, mutate):

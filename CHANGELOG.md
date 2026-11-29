@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Pin the test and analysis dependencies to the methods lock. CI rebuilds the results from
+  committed raw pages and compares the complete output tree. Run `make benchmark` to measure
+  the index separately on the current machine.
 - Explorer rebuilt light-first as three screens with hash routes: Explore (`#/explore`),
   Sample manifest (`#/manifest`) and Methods (`#/methods`), plus a Not found screen. Left rail
   on desktop, a Menu sheet below 1000 px, breadcrumb header, focus on the H1 after each route

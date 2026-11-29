@@ -12,6 +12,7 @@ tests/web/node_modules/
 !.env.example
 # Local verification logs, browser profiles and generated test evidence.
 /artifacts/verification/post-restart/
+/artifacts/local-benchmarks/
 
 # Verification logs can contain task-only credentials.
 *.private.log

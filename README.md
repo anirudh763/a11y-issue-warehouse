@@ -163,7 +163,7 @@ Browse, SQL, deterministic splits, provenance and CSV/JSONL/Parquet exports are 
 
 ## Quick start
 
-Needs Python 3 and `make` (run here with Python 3.13; CI on GitHub Actions uses 3.12). The raw pages are in the repository, so no network is needed.
+Use Python 3.12 or 3.13 and `make`. After installing dependencies, analysis uses the committed raw pages offline.
 
 ```
 pip install -r requirements.txt   # pytest, pandas, scikit-learn (pipeline itself is stdlib only)
@@ -171,7 +171,8 @@ make serve     # build everything the explorer needs and serve it on http://loca
 make test      # unit tests, no network
 make load      # data/raw/ -> data/warehouse.db
 make check     # data-quality checks
-make analyze   # analysis SQL, index benchmark, classifier -> results/
+make analyze   # analysis SQL and classifier -> results/
+make benchmark # optional: measure index timing on this machine
 make data      # optional: re-fetch everything from GitHub (about 20 minutes, needs gh or GITHUB_TOKEN)
 ```
 
@@ -249,11 +250,13 @@ rows rather than the pooled ones. Issues opened per year with running totals are
 is a bug or defect label in 5 of the 13 repositories that have such a label
 (`results/04_label_cooccurrence.csv`, also in `results/summary.md`).
 
-### Index: `python3 analysis/bench_index.py` (second step of `make analyze`)
+### Index: `make benchmark`
 
 The query is `analysis/05_comparison_date_match.sql`: for each accessibility issue, count
 the comparison issues from the same repository created within 45 days of it. Median of 21
 runs on a copy of the database, 2,643 rows in `issues`, SQLite 3.53.1.
+The [recorded benchmark](handbook/benchmarks/index_benchmark.md) is kept in the handbook.
+New measurements go to `artifacts/local-benchmarks/index_benchmark.md`.
 
 Without `idx_issues_repo_created`: **3207.8 ms**
 
@@ -272,7 +275,7 @@ repository and then read every issue row of that repository for each accessibili
 issue. After, the date range is part of the index seek and the index covers the query.
 The plan lines shown are the ones for the inner lookup; `bench_index.py` prints them.
 
-### Classifier: `python3 analysis/classify.py` (third step of `make analyze`)
+### Classifier: `python3 analysis/classify.py` (second step of `make analyze`)
 
 Task: predict accessibility issue or not from title and body. TF-IDF (1- and 2-grams) and
 logistic regression, seed 0, leave-one-repository-out: each repository is scored by a model
@@ -449,7 +452,7 @@ warehouse/checks.sql   19 checks; warehouse/checks.py runs them
 analysis/              five SQL analyses, run_analysis.py, bench_index.py, classify.py, label_shares.py
 tests/                 79 tests: 13 recorded pages, hand-built databases, data/raw, minimisation, version, make serve
 data/raw/              496 saved response pages; data/queries_run.json lists the queries
-results/               CSV output, summary.md, index_benchmark.md
+results/               reproducible CSV output and summary.md
 warehouse/export_site.py  warehouse -> docs/data/issues.json for the explorer
 docs/                  the explorer (static HTML, CSS, JS) served by GitHub Pages; docs/model.js builds the manifest
 tests/web/             Playwright and axe-core browser tests of the explorer (explore, screens gate, manifest)

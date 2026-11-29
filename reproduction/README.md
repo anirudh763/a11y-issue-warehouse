@@ -65,9 +65,9 @@ dependency). To get the exact environment that produced `results/`, use Python 3
 pandas 3.0.5 (recorded with the measured run below and used again for the 2026-11-13
 rebuild) and the transitive and test packages as installed for that rebuild (scipy 1.18.1,
 joblib 1.6.0, threadpoolctl 3.7.0 and others; these were not recorded with the earlier
-run). `requirements.txt` stays unpinned for the warehouse and CI (Python 3.12), so CI checks
-the method tests, not these exact versions. A test checks that the lock matches the
-versions recorded below. One command, from the repository root, no network:
+run). The root `requirements.txt` pins the shared direct dependencies and uses this lock
+as its constraints file. A test checks that the lock matches the versions recorded below.
+From the repository root, install dependencies and then run the methods offline:
 
 ```
 pip install -r reproduction/requirements.lock   # exact versions; or: pip install -r requirements.txt

@@ -53,3 +53,12 @@ These interface and acceptance requirements supersede decorative-number guidance
 ## Owner UI copy rule — November 15, 2026
 
 Use concise domain labels and actions. Remove taglines, hero/tutorial paragraphs, decorative numbered badges, and text that narrates how the visible interface works. Do not add desk/workbench metaphors or internal-framework explanations to product screens. Keep necessary field labels, actionable errors, factual statuses, privacy/cost/trust notices brief; put detailed methods and limitations in Help or a disclosure. Preserve meaningful IDs, version numbers, measurements, data and accessibility names. Empty space is not a reason to add prose.
+
+## Four-role workflow
+
+The [phase plan](handbook/PHASES.md) defines the System, Back-end and Pipeline,
+Front-end and UX, and DevOps and Docs roles. Work in phase order and start each
+branch from current main. Give each implementation phase one issue and one PR,
+with serial test execution, exact outcomes and a conventional commit title.
+The public explorer PR stays a draft until the owner reviews and merges it.
+All merges require the owner's authorization and current-head green CI.

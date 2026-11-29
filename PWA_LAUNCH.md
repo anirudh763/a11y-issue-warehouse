@@ -29,6 +29,6 @@ Optional checklist state uses app/schema/profile IDs; guest progress is separate
 
 ## Build and verification
 
-Rebuild after every public asset change: `node scripts/build-pwa.cjs`. The offline version includes file digests and worker template. Run `node tests/web/pwa-launch.cjs` with system Chrome (`CHROME_PATH` may override). Tests use real service workers under the actual project subdirectory and real local engines. Results are reported separately; a test definition is not a pass.
+Rebuild after every public asset change with `node scripts/build-pwa.cjs`. The offline version includes file digests and the worker template. Run `node tests/web/pwa-launch.cjs` with Playwright's Chromium or set `CHROME_PATH` to another executable. The tests use real service workers under the project subdirectory and real local engines.
 
 No native SDK, Capacitor scaffold, cloud resource, analytics, subscription or deployment is introduced. Physical-device installation, on-screen keyboard behavior and store eligibility require separate device verification.

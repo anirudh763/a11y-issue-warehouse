@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `make all` for the offline rebuild, report missing GitHub credentials and network
+  failures during collection, and use Playwright's browser by default in standalone tests.
 - Pin the test and analysis dependencies to the methods lock. CI rebuilds the results from
   committed raw pages and compares the complete output tree. Run `make benchmark` to measure
   the index separately on the current machine.

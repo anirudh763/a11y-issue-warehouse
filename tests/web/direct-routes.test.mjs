@@ -15,7 +15,7 @@ let browser;
 try{
  if(!process.env.WAREHOUSE_BASE_URL)await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const base=process.env.WAREHOUSE_BASE_URL||'http://127.0.0.1:'+server.address().port;
- browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
+ browser=await chromium.launch(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {});
  const context=await browser.newContext({acceptDownloads:true}),page=await context.newPage();
  const errors=[];page.on('pageerror',error=>errors.push(error.message));let scans=0;
  for(const width of [320,375,768,1024,1440]){

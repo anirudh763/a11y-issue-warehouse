@@ -13,7 +13,7 @@ Audited main at `f59c18c34a93a3d62f4609cec1ed3afa6fb6cf6d` with macOS 26.5.2 arm
 | `npm --prefix tests/web test` | 99 browser, 18 launch, 38 sync checks | 0 | 0 | This is the broader browser command from CI. |
 | `python3 -m pytest -q tests/http_server_regression.py` | 25, plus 9 subtests | 0 | 0 | Local runtime gate. |
 
-The loader processed 496 raw pages with 2,643 distinct issues. The known check found 180 records returned by keyword search without an exact configured term. The view keeps those out of the accessibility group unless a repository label also qualifies them. The excluded cohort in [the analysis summary](../results/summary.md) has a different definition and denominator. The current manifest and graph retain those distinctions.
+The loader processed 496 raw pages with 2,643 distinct issues. The known check found 180 records returned by keyword search without an exact configured term. Of those, 166 came from neither the label query nor the comparison query and are excluded from the analysis tables. The current manifest and [analysis summary](../results/summary.md) retain those distinctions.
 
 ## Findings by role
 

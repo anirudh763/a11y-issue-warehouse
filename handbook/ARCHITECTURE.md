@@ -16,7 +16,7 @@ flowchart LR
 
 [Extraction](../warehouse/extract.py) fetches public issue pages using [the configured queries](../config.json) and records their query provenance. Raw response envelopes include page metadata. People objects are dropped and contact addresses are redacted before writing. A regular rebuild starts with those committed pages and requires no GitHub request.
 
-[The loader](../warehouse/load.py) normalizes repositories, issues, labels and selection sources into [SQLite tables](../warehouse/schema.sql). An issue can have several selection sources. The classification view chooses a record by repository label or a confirmed text match, with a comparison subset and excluded keyword hits. The load history records the time and outcome of each attempt. Repeatability concerns the data and schema, with audit timestamps reviewed independently.
+[The loader](../warehouse/load.py) normalizes repositories, issues, labels and selection sources into [SQLite tables](../warehouse/schema.sql). An issue can have several selection sources. The classification view includes records returned by the label query and keyword-query hits with a configured term in the title or body. The comparison subset uses separately sampled records. The load history records each completed load. Repeatability concerns the data and schema, with audit timestamps reviewed independently.
 
 ## Analysis and publishing
 

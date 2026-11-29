@@ -12,7 +12,7 @@ async function prepareFiles() {
  const cache = await caches.open(CACHE);
  for (const [url, file] of paths) {
   if (await cache.match(url)) continue;
-  const response = await fetch(new Request(url, {cache:'reload', credentials:'omit'}));
+  const response = await fetch(new Request(url, {cache:'reload', mode:'same-origin', credentials:'same-origin', redirect:'error'}));
   if (!response.ok || response.redirected || !response.headers.get('content-type')?.toLowerCase().includes(file.mime)) throw Error('Required offline asset unavailable: '+file.path);
   const bytes = await response.clone().arrayBuffer();
   if (hex(await crypto.subtle.digest('SHA-256', bytes)) !== file.sha256) throw Error('Build mismatch: '+file.path);
@@ -35,14 +35,21 @@ self.addEventListener('fetch', (event) => {
  const request = event.request, url = new URL(request.url);
  if(request.method !== 'GET' || request.headers.has('authorization') || url.origin !== ROOT.origin) return;
  let key = url.href;
- if(request.mode === 'navigate' && [ROOT.pathname, ROOT.pathname+'index.html', ROOT.pathname+'overview', ROOT.pathname+'workbench', ROOT.pathname+'reports', ROOT.pathname+'settings', ROOT.pathname+'taxonomy', ROOT.pathname+'export', ROOT.pathname+'system'].includes(url.pathname)) key = new URL('index.html', ROOT).href;
+ const path = url.pathname.slice(ROOT.pathname.length).replace(/\/+$/, '');
+ const routes = ['', 'index.html', 'workbench', 'browse', 'explore', 'overview', 'taxonomy', 'export', 'manifest',
+  'sql', 'help', 'methods', 'reports', 'settings', 'login', 'signup', 'saved', 'profile', 'not-found', 'app'];
+ if (request.mode === 'navigate' && url.pathname.startsWith(ROOT.pathname) &&
+   (routes.includes(path) || /^issue\/[a-z\d_.-]+\/[a-z\d_.-]+\/[1-9]\d*$/i.test(path) ||
+   (path.startsWith('app/') && routes.includes(path.slice(4))))) {
+  key = new URL('index.html', ROOT).href;
+ }
  if(!paths.has(key)) return;
  event.respondWith((async () => {
   const cache = await caches.open(CACHE), hit = await cache.match(key);
   if(hit) return hit;
   // An evicted asset must still belong to this exact build; never mix new Wasm/JS into old HTML.
   try {
-   const response = await fetch(new Request(key, {cache:'reload',credentials:'omit'})), file=paths.get(key);
+   const response = await fetch(new Request(key, {cache:'reload', mode:'same-origin', credentials:'same-origin', redirect:'error'})), file=paths.get(key);
    if(!response.ok || !response.headers.get('content-type')?.toLowerCase().includes(file.mime) || hex(await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer())) !== file.sha256) throw Error('Build unavailable');
    await cache.put(key,response.clone()); return response;
   } catch {

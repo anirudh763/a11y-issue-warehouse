@@ -3,7 +3,7 @@
   "name": "Issue Warehouse",
   "short_name": "Issue Warehouse",
   "description": "Local accessibility research and reproducible exports.",
-  "start_url": "./#/",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

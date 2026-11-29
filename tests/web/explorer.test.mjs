@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { appDocument, explorerUrl } from './helpers.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -37,7 +38,7 @@ async function open(query = '', opts = {}) {
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   if (opts.setup) await opts.setup(page);
-  await page.goto(`${base}${query || "#/explore"}`);
+  await page.goto(explorerUrl(base, query));
   await page.waitForSelector(`html[data-ready="${opts.ready || 'true'}"]`);
   page.errors = errors;
   return page;
@@ -56,8 +57,8 @@ async function axe(page) {
 before(async () => {
   server = createServer(async (req, res) => {
     const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    const file = path.join(DOCS, rel.endsWith('/') ? `${rel}index.html` : rel);
-    if (!file.startsWith(DOCS)) { res.writeHead(403); res.end(); return; }
+    const file = path.join(DOCS, appDocument(rel));
+    if (!file.startsWith(DOCS + path.sep)) { res.writeHead(403); res.end(); return; }
     try {
       const body = await readFile(file);
       res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
@@ -78,7 +79,7 @@ test('home view is the accessibility sample, never empty', async () => {
   const page = await open();
   assert.equal(await shownCount(page), expected(''));
   assert.ok(await shownCount(page) > 0);
-  assert.equal(await page.$$eval('#rows tr', (r) => r.length), 100);
+  assert.equal(await page.$$eval('#rows tr', (r) => r.length), 25);
   assert.deepEqual(page.errors, []);
   await page.close();
 });
@@ -97,7 +98,7 @@ for (const query of [
     const page = await open(`?${query}`);
     const want = expected(query);
     assert.equal(await shownCount(page), want);
-    assert.equal(await page.$$eval('#rows button.title-btn', (b) => b.length), Math.min(want, 100));
+    assert.equal(await page.$$eval('#rows a.title-btn', (b) => b.length), Math.min(want, 25));
     await page.close();
   });
 }
@@ -108,6 +109,7 @@ test('typing a search updates the URL and the count', async () => {
   await page.waitForFunction(() => location.search.includes('q=talkback'));
   await page.waitForFunction((n) => document.querySelector('#count').dataset.count === String(n), expected('q=talkback'));
   // a facet click is reflected in the URL so the view can be shared
+  await page.click('#facets > summary');
   await page.check('#facet-state input[value="open"]');
   await page.waitForFunction(() => new URLSearchParams(location.search).get('state') === 'open');
   assert.equal(await shownCount(page), expected('q=talkback&state=open'));
@@ -163,56 +165,57 @@ test('typing then picking a filter before the search debounce keeps the search',
   await page.close();
 });
 
-test('detail drawer shows facts and a GitHub link, Escape returns focus, history is not touched', async () => {
+test('issue detail shows facts and a GitHub link, and Back restores the Browse view', async () => {
   const page = await open('?app=signalapp/Signal-Android&state=open&sort=created:asc');
   const historyBefore = await page.evaluate(() => history.length);
-  const first = page.locator('#rows button.title-btn').first();
+  const first = page.locator('#rows a.title-btn').first();
   const title = await first.textContent();
   await first.click();
-  await page.waitForSelector('dialog#detail[open]');
+  await page.waitForSelector('#screen-issue:not([hidden])');
   assert.equal(await page.textContent('#d-title'), title);
   const href = await page.getAttribute('#d-link', 'href');
   assert.match(href, /^https:\/\/github\.com\/signalapp\/Signal-Android\/issues\/\d+$/);
-  assert.match(await page.evaluate(() => location.search), /issue=signalapp%2FSignal-Android%2F\d+/);
+  assert.match(new URL(page.url()).pathname, /^\/issue\/signalapp\/Signal-Android\/\d+$/);
+  assert.equal(new URL(page.url()).searchParams.get('state'), 'open');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'd-title');
   const violations = await axe(page);
-  assert.deepEqual(violations, [], 'axe with the drawer open');
-  await page.keyboard.press('Escape');
-  await page.waitForFunction(() => !document.querySelector('#detail').open);
+  assert.deepEqual(violations, [], 'axe on the issue detail page');
+  assert.equal(await page.evaluate(() => history.length), historyBefore + 1);
+  await page.goBack();
+  await page.waitForURL(url => url.pathname === '/workbench');
+  assert.equal(await first.textContent(), title);
   assert.equal(await page.evaluate(() => document.activeElement.textContent), title);
-  assert.doesNotMatch(await page.evaluate(() => location.search), /issue=/);
-  // opening and closing both replace the entry, so Back leaves the view in one step
-  assert.equal(await page.evaluate(() => history.length), historyBefore);
+  assert.equal(new URL(page.url()).searchParams.get('state'), 'open');
   await page.close();
 });
 
-test('drawer Previous/Next keeps focus on the button and announces the new title', async () => {
+test('issue detail links reach the previous and next matching record', async () => {
   const page = await open('?app=signalapp/Signal-Android&state=open&sort=created:asc');
-  const titles = await page.$$eval('#rows button.title-btn', (b) => b.map((x) => x.textContent));
-  await page.locator('#rows button.title-btn').first().click();
-  await page.waitForSelector('dialog#detail[open]');
-  assert.ok(await page.isDisabled('#d-prev'));
-  await page.focus('#d-next');
-  await page.keyboard.press('Enter');
+  const titles = await page.$$eval('#rows a.title-btn', (b) => b.map((x) => x.textContent));
+  await page.locator('#rows a.title-btn').first().click();
+  await page.waitForSelector('#screen-issue:not([hidden])');
+  assert.ok(!(await page.locator('#d-prev').isVisible()) || !(await page.locator('#d-prev').getAttribute('href')));
+  await page.locator('#d-next').press('Enter');
   assert.equal(await page.textContent('#d-title'), titles[1]);
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'd-next');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'd-title');
   assert.equal(await page.getAttribute('#d-live', 'aria-live'), 'polite');
-  assert.equal(await page.textContent('#d-live'), `Issue 2 of ${titles.length}: ${titles[1]}`);
+  const total = expected('app=signalapp/Signal-Android&state=open&sort=created:asc');
+  assert.equal(await page.textContent('#d-live'), `Issue 2 of ${total}: ${titles[1]}`);
   await page.click('#d-prev');
   assert.equal(await page.textContent('#d-title'), titles[0]);
-  // Previous is now disabled, so focus moves to Next instead of being lost
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'd-next');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'd-title');
   await page.close();
 });
 
-test('a shared issue link opens the drawer', async () => {
+test('a shared issue link opens the issue in a fresh context', async () => {
   const page = await open('?app=signalapp/Signal-Android&state=open');
-  const first = page.locator('#rows button.title-btn').first();
+  const first = page.locator('#rows a.title-btn').first();
   await first.click();
   const url = page.url();
   const title = await page.textContent('#d-title');
   await page.close();
   const again = await open(url.slice(base.length));
-  await again.waitForSelector('dialog#detail[open]');
+  await again.waitForSelector('#screen-issue:not([hidden])');
   assert.equal(await again.textContent('#d-title'), title);
   await again.close();
 });
@@ -229,7 +232,7 @@ test('untrusted text from the URL and from titles is never parsed as HTML', asyn
   // Real titles contain markup-like text, e.g. "<unknown>"; it must render literally.
   const p2 = await open('?sample=all&q=%3Cunknown%3E');
   assert.ok(await shownCount(p2) >= 1);
-  assert.match(await p2.textContent('#rows button.title-btn'), /<unknown>/);
+  assert.match(await p2.textContent('#rows a.title-btn'), /<unknown>/);
   assert.equal(await p2.$$eval('#rows unknown', (n) => n.length), 0);
   await p2.close();
 });
@@ -247,7 +250,7 @@ test('the leakage chart and its table use the measured numbers', async () => {
 });
 
 // Dark is opt-in (the OS preference no longer switches it): set the remembered choice.
-const darkChoice = (p) => p.addInitScript(() => { try { localStorage.setItem('warehouse-theme', 'dark'); } catch {} });
+const darkChoice = (p) => p.addInitScript(() => { try { localStorage.setItem('issue_warehouse_theme_v1', 'dark'); } catch {} });
 
 for (const scheme of ['light', 'dark']) {
   test(`axe-core: 0 violations, ${scheme}`, async () => {
@@ -326,7 +329,7 @@ for (const width of [1280, 375]) {
   });
 }
 
-test('a concise note above results says labels are weak and links to Methods', async () => {
+test('a concise note above results says labels are weak and links to Help', async () => {
   for (const width of [1280, 375]) {
     const page = await open('', { width });
     const note = page.locator('#weak-note');
@@ -337,12 +340,12 @@ test('a concise note above results says labels are weak and links to Methods', a
     const [sumY, noteY, tableY] = await page.evaluate(() => ['.summary', '#weak-note', '#table'].map((s) => document.querySelector(s).getBoundingClientRect().top));
     assert.ok(sumY < noteY && noteY < tableY, 'note is between the summary and the table');
     assert.ok(noteY < (await page.evaluate(() => innerHeight)), 'note is visible without scrolling');
-    assert.equal(await note.locator('a').getAttribute('href'), '#/methods');
+    assert.equal(new URL(await note.locator('a').getAttribute('href'), page.url()).pathname, '/help');
     await note.locator('a').click();
-    await page.waitForFunction(() => location.hash === '#/methods');
+    await page.waitForURL(url => url.pathname === '/help');
     assert.ok(await page.isVisible('#samples-heading'), 'the link leads to sample methods');
     await page.goBack();
-    await page.waitForFunction(() => location.hash === '#/explore');
+    await page.waitForURL(url => url.pathname === '/workbench');
     await page.close();
   }
 });
@@ -420,8 +423,8 @@ if (process.env.SCREENSHOTS) {
       const page = await open('', { width, height: 900, dpr: 2 });
       await page.screenshot({ path: path.join(out, file) });
       if (width === 1440) {
-        await page.locator('#rows button.title-btn').first().click();
-        await page.waitForSelector('dialog#detail[open]');
+        await page.locator('#rows a.title-btn').first().click();
+        await page.waitForSelector('#screen-issue:not([hidden])');
         await page.screenshot({ path: path.join(out, 'detail.png') });
       }
       await page.close();
@@ -444,11 +447,13 @@ async function tabTo(page, selector, max = 120) {
   throw new Error(`Tab never reached ${selector}`);
 }
 
-test('keyboard only: search, a filter checkbox, the drawer and back', async () => {
+test('keyboard only: search, a filter checkbox, issue detail and Back to Browse', async () => {
   const page = await open();
   await tabTo(page, '#q');
   await page.keyboard.type('talkback');
   await page.waitForFunction(() => new URLSearchParams(location.search).get('q') === 'talkback');
+  await tabTo(page, '#facets > summary');
+  await page.keyboard.press('Enter');
   await tabTo(page, '#facet-state input[value="open"]');
   await page.keyboard.press('Space');
   await page.waitForFunction(() => new URLSearchParams(location.search).get('state') === 'open');
@@ -461,21 +466,17 @@ test('keyboard only: search, a filter checkbox, the drawer and back', async () =
   for (let i = 0; i < 80 && !(await page.evaluate((sel) => document.activeElement.matches(sel), chip)); i += 1) await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => !new URLSearchParams(location.search).has('state'));
-  // open the first issue, move around inside the dialog, close with Escape
-  await tabTo(page, '#rows button.title-btn');
+  // The detail page receives heading focus and its return link is keyboard reachable.
+  await tabTo(page, '#rows a.title-btn');
   const title = await page.evaluate(() => document.activeElement.textContent);
   await page.keyboard.press('Enter');
-  await page.waitForSelector('dialog#detail[open]');
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'd-close');
-  const inside = [];
-  for (let i = 0; i < 6; i += 1) {
-    await page.keyboard.press('Tab');
-    inside.push(await page.evaluate(() => !!document.activeElement.closest('#detail') || document.activeElement === document.body));
-  }
-  assert.ok(inside.every(Boolean), 'focus stays in the modal drawer');
-  await page.keyboard.press('Escape');
-  await page.waitForFunction(() => !document.querySelector('#detail').open);
-  assert.equal(await page.evaluate(() => document.activeElement.textContent), title);
+  await page.waitForSelector('#screen-issue:not([hidden])');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'd-title');
+  await tabTo(page, '#d-back');
+  await page.keyboard.press('Enter');
+  await page.waitForURL(url => url.pathname === '/workbench');
+  assert.equal(await page.textContent('#rows a.title-btn'), title);
+  assert.equal(await page.inputValue('#q'), 'talkback');
   await page.close();
 });
 
@@ -490,17 +491,18 @@ test('375 px: axe clean, filters reachable, count right', async () => {
   await page.close();
 });
 
-test('200% zoom (1280 px window = 640 CSS px): reflows, no page scroll, drawer fits, axe clean', async () => {
+test('200% zoom (1280 px window = 640 CSS px): Browse and issue detail reflow and pass axe', async () => {
   const page = await open('', { width: 640, height: 450, dpr: 2 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 640);
   if(await page.locator('#cohort-options').isVisible())await page.locator('#cohort-options > summary').click();
   for (const sel of ['#q', '#facets > summary', '#count', '#sort']) assert.ok(await page.isVisible(sel), sel);
   assert.deepEqual(await axe(page), []);
-  await page.locator('#rows button.title-btn').first().click();
-  await page.waitForSelector('dialog#detail[open]');
-  const box = await page.$eval('#detail', (d) => d.getBoundingClientRect().width);
+  await page.locator('#rows a.title-btn').first().click();
+  await page.waitForSelector('#screen-issue:not([hidden])');
+  const box = await page.$eval('#screen-issue', (d) => d.getBoundingClientRect().width);
   assert.ok(box <= 640);
   assert.ok(await page.isVisible('#d-link'));
+  assert.deepEqual(await axe(page), []);
   await page.close();
 });
 
@@ -523,7 +525,7 @@ for (const [name, setup] of [
   test(`error state, ${name}: a clear message, not a blank page`, async () => {
     const page = await open('', { setup, ready: 'error' });
     const msg = await page.textContent('#count');
-    assert.match(msg, /^Could not load the issue data/);
+    assert.match(msg, /^Could not load data\/issues\.json .*Retry loading the snapshot/);
     assert.ok(await page.isVisible('#count'));
     assert.equal(await page.getAttribute('#count', 'role'), 'alert');
     assert.match(await page.textContent('#rows'), /did not load/);
@@ -562,11 +564,11 @@ test('unchecking a zero-count filter keeps focus on its checkbox', async () => {
 test('search race: a title clicked right after typing belongs to the new results', async () => {
   const page = await open();
   await page.fill('#q', 'crash');
-  await page.locator('#rows button.title-btn').first().click();
-  await page.waitForSelector('dialog#detail[open]');
+  await page.locator('#rows a.title-btn').first().click();
+  await page.waitForSelector('#screen-issue:not([hidden])');
   const title = await page.textContent('#d-title');
   assert.match(title.toLowerCase(), /crash/);
-  const rows = await page.$$eval('#rows button.title-btn', (b) => b.map((x) => x.textContent));
+  const rows = await page.$$eval('#rows a.title-btn', (b) => b.map((x) => x.textContent));
   assert.ok(rows.includes(title), 'opened issue is among the shown matches');
   assert.equal(await shownCount(page), expected('q=crash'));
   await page.close();
@@ -585,10 +587,10 @@ test('search race: Copy link right after typing copies the query', async () => {
   await page.close();
 });
 
-test('footer links to methods and keeps source attribution without repeated narration', async () => {
-  const page = await open('#/methods');
+test('navigation links to Help and the footer keeps source attribution without repeated narration', async () => {
+  const page = await open('/help');
   const footer = await page.textContent('footer.foot');
-  assert.match(footer, /Methods and rights/);
+  assert.equal(await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Help', exact: true }).getAttribute('href'), '/help');
   assert.match(await page.textContent('#screen-methods'), /2026-11-11/);
   assert.match(await page.textContent('#screen-methods'), /third.party|authors|rights/i);
   assert.match(footer, /Source and data on GitHub/);

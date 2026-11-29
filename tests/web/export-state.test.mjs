@@ -100,6 +100,7 @@ test('split build is discarded if the seed changes and changes back before the w
   const page = await openSQL();
   try {
     const seed = 'warehouse-v1';
+    await page.locator('#split-heading').press('Enter');
     await armDelayedResult(page);
     await page.click('#split-run');
     await waitForHeldResult(page);
@@ -117,6 +118,7 @@ test('split export is discarded when the visible seed changes during worker read
   const downloads = [];
   page.on('download', (download) => downloads.push(download));
   try {
+    await page.locator('#split-heading').press('Enter');
     await page.fill('#split-seed', 'export-seed');
     await page.click('#split-run');
     await page.waitForFunction(() => document.querySelector('#split-status').textContent.includes('rows; train'), null, { timeout: 90_000 });

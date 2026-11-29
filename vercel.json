@@ -27,6 +27,10 @@
     { "source": "/settings", "destination": "/index.html" },
     { "source": "/taxonomy", "destination": "/index.html" },
     { "source": "/export", "destination": "/index.html" },
-    { "source": "/system", "destination": "/index.html" }
+    { "source": "/sql", "destination": "/index.html" },
+    { "source": "/help", "destination": "/index.html" },
+    { "source": "/:legacy(browse|explore|app|manifest|methods|login|signup|saved|profile|not-found)", "destination": "/index.html" },
+    { "source": "/app/:legacy(index\\.html|overview|workbench|browse|explore|export|reports|manifest|taxonomy|sql|help|methods|settings|login|signup|saved|profile|not-found)", "destination": "/index.html" },
+    { "source": "/issue/:owner([A-Za-z0-9-]{1,39})/:repo([A-Za-z0-9_.-]{1,100})/:number([1-9][0-9]{0,15})", "destination": "/index.html" }
   ]
 }

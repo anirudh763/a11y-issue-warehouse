@@ -5,37 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-2EVES79cFGH7gaZZ/MsBB+cnSxmJFLj3Z9/KuSj3tk4=' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://api.github.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Issues – Issue Warehouse</title>
+<title>Overview – Issue Warehouse</title>
 <meta name="description" content="Explore GitHub accessibility issue candidates, comparison records, and their sampling methods.">
 <meta name="theme-color" content="#fafafa">
 <meta name="application-name" content="Issue Warehouse">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="pwa.css">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="ui.css">
-<link rel="stylesheet" href="explorer.css">
-<link rel="stylesheet" href="product.css">
-<link rel="stylesheet" href="routes.css">
-<link rel="stylesheet" href="server-workspace.css">
-<script src="storage-migration.js"></script>
-<script src="theme.js"></script>
-<script src="model.js" defer></script>
-<script src="sql-workbench.js" defer></script>
-<script src="local-profile.js" defer></script>
-<script src="product.js" defer></script>
-<script src="server-workspace.js" defer></script>
-<script src="canonical.js" defer></script>
-<script src="explorer.js" defer></script>
-<script src="pwa.js" defer></script>
-<script src="backlog.js" defer></script>
-<script src="encrypted-backup.js" defer></script>
-<script src="backup-ui.js" defer></script>
-<script src="sync-provider.js" defer></script>
-<script src="sync-ui.js" defer></script>
-<script src="workspace-bridge.js" defer></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/pwa.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/ui.css">
+<link rel="stylesheet" href="/explorer.css">
+<link rel="stylesheet" href="/routes.css">
+<script src="/theme.js"></script>
+<script src="/model.js" defer></script>
+<script src="/sql-workbench.js" defer></script>
+<script src="/canonical.js" defer></script>
+<script src="/explorer.js" defer></script>
+<script src="/offline.js" defer></script>
 <link rel="canonical" href="https://a11y-issue-warehouse.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Issue Warehouse">
@@ -54,64 +42,76 @@
 <body>
 <a class="skip" href="#workspace" id="skip">Skip to main content</a>
 <div class="shell">
-  <div role="region" class="catalogue-header" id="rail" aria-label="Issue Warehouse">
+  <header class="catalogue-header" id="rail" aria-label="Issue Warehouse">
     <div class="catalogue-brand">
       <p class="wordmark">Issue Warehouse</p>
     </div>
-    <nav aria-label="Main" class="nav"><ul><li><a href="/overview" data-canonical="overview"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 10 9-7 9 7v10H3Z"/><path d="M9 20v-7h6v7"/></svg>Overview</a></li><li><a href="/workbench" data-canonical="workbench"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 5 6 7-6 7M13 19h7"/></svg>Workbench</a></li><li><a href="/reports" data-canonical="reports"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3h9l4 4v14H3V3h5M14 3v6h7M7 13h10M7 17h7"/></svg>Reports</a></li><li><a href="/settings" data-canonical="settings"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Settings</a></li></ul></nav>
+    <nav aria-label="Main" class="nav">
+      <ul>
+        <li><a href="/" data-route="overview">Overview</a></li>
+        <li><a href="/workbench" data-route="explore" data-cohort>Browse</a></li>
+        <li><a href="/export" data-route="manifest" data-cohort>Export</a></li>
+        <li><a href="/taxonomy" data-route="taxonomy" data-cohort>Taxonomy</a></li>
+        <li><a href="/sql" data-route="sql">SQL</a></li>
+        <li><a href="/help" data-route="methods">Help</a></li>
+      </ul>
+    </nav>
     <div class="rail-foot">
       <button type="button" class="btn theme-toggle" aria-pressed="false">Dark theme</button>
-      <a class="small" href="https://github.com/anirudh763/a11y-issue-warehouse">Source on GitHub</a>
     </div>
-  </div>
+  </header>
 
   <div class="main-col">
-    <div class="loc" role="region" aria-label="Catalogue navigation">
+    <header class="loc mobile-header" aria-label="Issue Warehouse">
       <button type="button" class="btn" id="menu-btn" aria-haspopup="dialog" aria-controls="menu-sheet">Menu</button>
       <p class="mobile-brand">Issue Warehouse</p>
+    </header>
+    <div class="loc desktop-location">
       <nav aria-label="Breadcrumb" class="crumbs">
         <ol>
-          <li><a href="/overview" data-canonical="overview">Issue Warehouse</a><span class="sep" aria-hidden="true">/</span></li>
-          <li><span id="crumb-current" aria-current="page">Issues</span></li>
+          <li><span>Issue Warehouse</span><span class="sep" aria-hidden="true">/</span></li>
+          <li><span id="crumb-current" aria-current="page">Overview</span></li>
         </ol>
       </nav>
     </div>
 
     <main id="workspace">
-      <noscript><p class="noscript">JavaScript is required to browse. <a href="data/issues.json">Download the data</a> · <a href="https://github.com/anirudh763/a11y-issue-warehouse/blob/main/handbook/DATA.md">Methods</a>.</p></noscript>
+      <noscript><p class="noscript">JavaScript is required to browse. <a href="/data/issues.json">Download the data</a> · <a href="https://github.com/anirudh763/a11y-issue-warehouse/blob/main/handbook/DATA.md">Methods</a>.</p></noscript>
 
       <section data-screen="taxonomy" id="screen-taxonomy" aria-labelledby="h-taxonomy" hidden>
         <h1 id="h-taxonomy" tabindex="-1">Taxonomy</h1>
         <p id="taxonomy-status" class="status-line" role="status">Loading issues…</p>
-        <div class="taxonomy-scope"><label for="taxonomy-sample">Sample</label><select id="taxonomy-sample"><option value="a11y">Accessibility sample</option><option value="comparison">Comparison sample</option><option value="excluded">Excluded keyword hits</option><option value="all">All issues</option></select><a class="btn" id="taxonomy-filter" href="/">Change filters</a></div>
+        <div class="taxonomy-scope"><label for="taxonomy-sample">Sample</label><select id="taxonomy-sample"><option value="a11y">Accessibility sample</option><option value="comparison">Comparison sample</option><option value="excluded">Excluded keyword hits</option><option value="all">All issues</option></select><a class="btn" id="taxonomy-filter" href="/workbench" data-route="explore" data-cohort>Change filters</a></div>
         <p class="note">Inclusion bases and source labels overlap. The snapshot has no verified 12-dimension violation taxonomy, WCAG mappings, or severity classifications.</p>
         <div class="taxonomy-grid"><section class="box pad" aria-labelledby="taxonomy-basis-h"><h2 id="taxonomy-basis-h">Inclusion basis</h2><div id="taxonomy-bars" class="taxonomy-bars" aria-hidden="true"></div><div class="table-wrap" role="region" tabindex="0" aria-label="Inclusion basis counts"><table><caption class="sr-only">Issues by inclusion basis</caption><thead><tr><th scope="col">Basis</th><th scope="col">Issues</th></tr></thead><tbody id="taxonomy-basis"></tbody></table></div><p class="small muted">An issue can have several inclusion bases.</p></section>
         <section class="box pad" aria-labelledby="taxonomy-labels-h"><h2 id="taxonomy-labels-h">GitHub labels</h2><div class="table-wrap taxonomy-labels" role="region" tabindex="0" aria-label="GitHub label counts"><table><caption class="sr-only">Issues by original GitHub label</caption><thead><tr><th scope="col">Label</th><th scope="col">Issues</th></tr></thead><tbody id="taxonomy-labels"></tbody></table></div><p class="small muted">Labels vary by repository and can overlap.</p></section></div>
       </section>
-      <section data-screen="system" id="screen-system" aria-labelledby="h-system" hidden>
-        <div class="system-heading"><h1 id="h-system" tabindex="-1">System</h1><button class="btn" id="system-refresh" type="button">Refresh</button></div>
-        <p id="system-status" class="status-line" role="status"></p><div id="system-data"></div>
-        <details><summary>Metrics</summary><pre id="system-metrics" tabindex="0" role="region" aria-label="Prometheus metrics"></pre></details>
+      <section data-screen="overview" id="screen-overview" aria-labelledby="h-overview">
+        <div class="overview-content">
+          <h1 id="h-overview" tabindex="-1">Overview</h1>
+          <p class="overview-finding" id="overview-finding" hidden></p>
+          <p class="overview-summary">Median time to close among closed issues in the Android snapshot collected <span data-bind="collected">…</span>.</p>
+          <dl class="overview-comparison" id="overview-comparison" hidden>
+            <div><dt>Accessibility sample</dt><dd class="overview-median"><span id="overview-accessibility-median"></span> days</dd><dd class="muted"><span id="overview-accessibility-count"></span> out of <span data-bind="n-a11y"></span> sample issues</dd></div>
+            <div><dt>Comparison sample</dt><dd class="overview-median"><span id="overview-comparison-median"></span> days</dd><dd class="muted"><span id="overview-comparison-count"></span> out of <span data-bind="n-comparison"></span> sample issues</dd></div>
+          </dl>
+          <p id="overview-status" class="muted" role="status">Loading closure results…</p>
+          <p class="overview-caveat"><strong>Weak labels.</strong> GitHub labels and keywords determined sample membership. Issue classifications were not checked by hand.</p>
+          <a class="btn primary" href="/workbench" data-route="explore" data-cohort>Browse issues</a>
+        </div>
       </section>
+
       <!-- ===== Explore ===== -->
-      <section data-screen="explore" id="screen-explore" aria-labelledby="h-explore">
+      <section data-screen="explore" id="screen-explore" aria-labelledby="h-explore" hidden>
         <div class="screen-head">
           <div>
-            <h1 id="h-explore" tabindex="-1">Issues</h1>
+            <h1 id="h-explore" tabindex="-1">Browse</h1>
             <p class="summary"><strong id="summary-candidates" class="big">…</strong> weak candidates across <span id="summary-apps">…</span> apps, out of <span id="summary-all">…</span> loaded issues</p>
           </div>
           <p class="snapshot muted">Snapshot collected<br><time id="snapshot-time" data-bind="collected-full">loading</time></p>
         </div>
-        <p class="note" id="weak-note"><strong>Weak labels.</strong> Selected by GitHub labels and keywords; not hand-checked. <a href="#/methods">Methods</a></p>
+        <p class="browse-caveat muted" id="weak-note"><strong>Weak labels.</strong> Selected by GitHub labels and keywords; not hand-checked. <a href="/help" data-route="methods">Sampling methods</a></p>
 
-        <p class="dataset-start">Search public GitHub issue records, inspect selection evidence, and export a filtered set.</p>
-        <section class="scenario-panel dataset-start box pad" aria-labelledby="scenario-heading">
-          <h2 id="scenario-heading">Try the public snapshot</h2>
-          <div class="scenario-actions"><div class="field grow"><label for="scenario">Sample scenario</label><select id="scenario"><option value="focus">Focus keyword candidates</option><option value="empty">No matching records (edge case)</option></select></div><button type="button" class="btn primary" id="run-scenario" disabled>Run Interactive Demo</button><button type="button" class="btn" id="reset-scenario" disabled>Reset view</button></div>
-          <p id="scenario-preview" class="small">Loading the published snapshot preview…</p>
-          <p id="scenario-status" role="status"></p>
-          <details id="workflow-guide"><summary>Workflow guide</summary><ol><li>Pick a sample and run it against the public snapshot.</li><li>Inspect titles and inclusion evidence; adjust search or filters.</li><li>Review Taxonomy or download all matching records.</li></ol><button type="button" class="btn" id="dismiss-guide">Dismiss guide</button></details>
-        </section>
         <p id="query-status" class="note" role="status" hidden></p>
         <div class="filters">
           <div class="toolbar" role="search">
@@ -142,24 +142,6 @@
             </div>
           </div>
 
-          <div id="quick-filters" class="quick-filters dataset-start" role="group" aria-label="Quick inclusion filters"></div>
-          <div class="download-bar dataset-start"><button type="button" class="btn primary" id="quick-csv" disabled>Download CSV</button><button type="button" class="btn" id="quick-json" disabled>Download JSON</button><span id="export-scope" class="small"></span></div>
-          <p id="download-status" class="dataset-start" role="status"></p>
-          <div class="timeline-wrap">
-            <h2 class="sub" id="timeline-heading">Opened by year</h2>
-            <div id="timeline" class="timeline" role="region" aria-label="Issues opened per year, bars"></div>
-            <details id="timeline-alt" class="timeline-alt">
-              <summary>Data table</summary>
-              <div class="table-wrap" role="region" aria-label="Issues opened per year, table" tabindex="0">
-                <table id="timeline-table">
-                  <caption class="sr-only">Issues opened per year for the current filters (other than year)</caption>
-                  <thead><tr><th scope="col">Year</th><th scope="col" class="num">Issues</th><th scope="col">Filter</th></tr></thead>
-                  <tbody></tbody>
-                </table>
-              </div>
-            </details>
-          </div>
-
           <div class="chips none" aria-label="Active filters" role="group">
             <ul id="chips"></ul>
             <button type="button" class="btn link" id="clear" hidden>Clear filters</button>
@@ -167,16 +149,30 @@
         </div>
 
         <div class="split">
-          <details class="facets" id="facets" open>
+          <details class="facets" id="facets">
             <summary><span>Filters</span> <span id="facet-summary" class="muted"></span><span class="facet-help small muted">Counts update with your selections.</span></summary>
             <div id="facet-list"></div>
+            <div class="timeline-wrap">
+              <h2 class="sub" id="timeline-heading">Opened by year</h2>
+              <div id="timeline" class="timeline" role="region" aria-label="Issues opened per year, bars"></div>
+              <details id="timeline-alt" class="timeline-alt">
+                <summary>Data table</summary>
+                <div class="table-wrap" role="region" aria-label="Issues opened per year, table" tabindex="0">
+                  <table id="timeline-table">
+                    <caption class="sr-only">Issues opened per year for the current filters (other than year)</caption>
+                    <thead><tr><th scope="col">Year</th><th scope="col" class="num">Issues</th><th scope="col">Filter</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </details>
+            </div>
           </details>
 
           <section class="results" id="results" aria-labelledby="results-heading" tabindex="-1">
             <h2 id="results-heading" class="sr-only">Results</h2>
             <div class="results-head">
               <p id="count" aria-live="polite" aria-atomic="true">Loading issues…</p>
-              <a class="btn" href="#/manifest" id="to-manifest">Manifest</a>
+              <a href="/export" id="to-manifest" data-route="manifest" data-cohort>Export results</a>
             </div>
             <p class="scroll-hint muted" id="scroll-hint" hidden>The table scrolls sideways: more columns are to the right of the issue.</p>
             <div class="table-wrap" role="region" aria-label="Issues table" aria-describedby="scroll-hint" tabindex="0">
@@ -196,10 +192,37 @@
                 <tbody id="rows" role="rowgroup"></tbody>
               </table>
             </div>
-            <div class="more">
-              <button type="button" class="btn" id="more" hidden>Show more</button>
+            <div class="pagination" role="group" aria-label="Result pages" hidden>
+              <button type="button" class="btn" id="page-prev" disabled>Previous page</button>
+              <span id="page-status" role="status"></span>
+              <button type="button" class="btn" id="page-next" disabled>Next page</button>
             </div>
           </section>
+        </div>
+      </section>
+
+      <section data-screen="issue" id="screen-issue" aria-labelledby="d-title" hidden>
+        <div class="issue-content">
+          <a href="/workbench" id="d-back" data-route="explore" data-cohort>Back to browse</a>
+          <p class="d-meta" id="d-ref"></p>
+          <h1 id="d-title" tabindex="-1">Issue detail</h1>
+          <p id="d-loading" role="status">Loading issue…</p>
+          <div id="d-record" hidden>
+            <dl class="d-facts" id="d-facts"></dl>
+            <div class="issue-evidence">
+              <section aria-labelledby="d-why-heading"><h2 id="d-why-heading">Why it is in this sample</h2><ul class="d-why" id="d-why"></ul></section>
+              <section aria-labelledby="d-labels-heading"><h2 id="d-labels-heading">GitHub labels</h2><ul class="d-labels" id="d-labels"></ul></section>
+            </div>
+            <div class="issue-actions">
+              <a href="/export" class="btn primary" id="issue-export" data-route="manifest" data-cohort>Export results</a>
+              <a id="d-link" class="btn" rel="noopener noreferrer">Open on GitHub</a>
+            </div>
+            <p id="d-live" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+            <div class="d-nav" aria-label="Adjacent issues" role="group">
+              <a class="btn" id="d-prev" data-route="issue" hidden>Previous issue</a>
+              <a class="btn" id="d-next" data-route="issue" hidden>Next issue</a>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -212,7 +235,7 @@
         <div class="box pad sql-editor">
           <label for="sql-query">SQL query</label>
           <textarea id="sql-query" class="input" rows="7" spellcheck="false" maxlength="4096">SELECT repo, state, COUNT(*) AS issues FROM issues GROUP BY repo, state ORDER BY issues DESC LIMIT 20;</textarea>
-          <p id="sql-recovery-status" class="muted small" role="status">Queries run locally. Save current run explicitly uploads selected input to this server.</p>
+          <p id="sql-recovery-status" class="muted small" role="status">Queries run locally in this tab.</p>
           <div class="sql-actions">
             <button type="button" class="btn primary" id="sql-run" disabled>Run query</button>
             <button type="button" class="btn" id="sql-cancel" disabled>Cancel</button>
@@ -240,7 +263,7 @@
           </div>
         </section>
         </div>
-        <details class="panel sql-split" open>
+        <details class="panel sql-split">
           <summary id="split-heading">Splits</summary>
           <p>Deterministic SHA-256 80/10/10 split. Exploratory for weak labels; not held-out-project or deduplication evaluation.</p>
           <div class="sql-actions">
@@ -265,50 +288,53 @@
 
       <!-- ===== Manifest ===== -->
       <section data-screen="manifest" id="screen-manifest" aria-labelledby="h-manifest" hidden>
-        <h1 id="h-manifest" tabindex="-1">Manifest</h1>
+        <h1 id="h-manifest" tabindex="-1">Export</h1>
         <p id="manifest-status" class="status-line" role="status" aria-live="polite">Loading issues…</p>
 
         <div class="manifest-grid">
           <section class="box pad" aria-labelledby="mf-def">
-            <h2 id="mf-def" class="sub">Filter definition</h2>
+            <h2 id="mf-def" class="sub">Current filters</h2>
             <p id="manifest-filter" class="filter-def">…</p>
-            <p class="small"><a href="#/explore">Change filters</a></p>
+            <p class="small"><a href="/workbench" data-route="explore" data-cohort>Change filters</a></p>
+            <div class="export-controls">
+              <div class="field"><label for="export-format">Format</label>
+                <select id="export-format"><option value="csv">CSV</option><option value="json">JSON</option></select>
+              </div>
+              <button type="button" class="btn primary" id="download-export" disabled>Download</button>
+            </div>
           </section>
           <section class="box pad" aria-labelledby="mf-prov">
             <h2 id="mf-prov" class="sub">Provenance</h2>
             <dl class="facts">
               <div><dt>Issues in this set</dt><dd><strong id="manifest-count" data-count="">…</strong> from <span id="manifest-apps">…</span></dd></div>
               <div><dt>Snapshot collected</dt><dd><time data-bind="collected-full">…</time></dd></div>
-              <div><dt>Data file</dt><dd><a href="data/issues.json">data/issues.json</a>, <span data-bind="snapshot-issues">…</span> issues</dd></div>
+              <div><dt>Data file</dt><dd><a href="/data/issues.json">data/issues.json</a>, <span data-bind="snapshot-issues">…</span> issues</dd></div>
               <div><dt>SHA-256 of the data file</dt><dd><code id="manifest-hash" class="hash">computing…</code></dd></div>
             </dl>
           </section>
         </div>
 
-        <p>Downloads include all filtered records, including records beyond the visible preview. JSON includes public issue fields, filter definition, and snapshot provenance.</p>
-        <div class="download-bar">
-          <button type="button" class="btn primary" id="dl-csv" disabled>Download CSV</button>
-          <button type="button" class="btn" id="dl-json" disabled>Download JSON</button>
-        </div>
-
         <p class="note"><strong>Label quality.</strong> <span id="manifest-caveat">Weak labels, not human ground truth.</span></p>
 
-        <h2 class="sub" id="mf-preview">Issues in the set <span id="manifest-shown" class="muted small"></span></h2>
-        <div class="table-wrap" role="region" aria-label="Issues in the manifest" tabindex="0">
-          <table id="manifest-table">
-            <caption class="sr-only">Issues in the manifest, by id</caption>
-            <thead><tr><th scope="col">ID</th><th scope="col">State</th><th scope="col">Inclusion basis</th><th scope="col">Source</th></tr></thead>
-            <tbody id="manifest-rows"></tbody>
-          </table>
-        </div>
+        <details id="export-preview" class="export-preview">
+          <summary>Preview issues <span id="manifest-shown" class="muted small"></span></summary>
+          <div class="table-wrap" role="region" aria-label="Issues in the manifest" tabindex="0">
+            <table id="manifest-table">
+              <caption class="sr-only">Issues in the manifest, by id</caption>
+              <thead><tr><th scope="col">ID</th><th scope="col">State</th><th scope="col">Inclusion basis</th><th scope="col">Source</th></tr></thead>
+              <tbody id="manifest-rows"></tbody>
+            </table>
+          </div>
+        </details>
       </section>
 
       <!-- ===== Methods ===== -->
       <section data-screen="methods" id="screen-methods" aria-labelledby="h-methods" hidden>
-        <h1 id="h-methods" tabindex="-1">Methods</h1>
+        <h1 id="h-methods" tabindex="-1">Help</h1>
 
         <nav aria-label="On this page" class="toc">
           <ul>
+            <li><a href="#offline" data-section>Offline access</a></li>
             <li><a href="#samples" data-section>Samples</a></li>
             <li><a href="#about" data-section>Limits</a></li>
             <li><a href="#leakage" data-section>Keyword leakage</a></li>
@@ -316,6 +342,19 @@
             <li><a href="#privacy" data-section>Ownership and privacy</a></li>
           </ul>
         </nav>
+
+        <section id="offline" class="panel" aria-labelledby="offline-heading">
+          <h2 id="offline-heading">Offline access</h2>
+          <p>Prepare the snapshot and its tools while online. GitHub source links require a connection.</p>
+          <div class="launch-actions">
+            <button id="pwa-prepare" type="button" class="btn">Prepare offline</button>
+            <button id="pwa-install" type="button" class="btn" hidden>Install app</button>
+            <button id="pwa-install-help" type="button" class="btn">Installation help</button>
+            <button id="pwa-clear" type="button" class="btn">Clear offline copy</button>
+          </div>
+          <p id="pwa-status" role="status"></p>
+          <div id="pwa-update" hidden><span>Update available.</span> <button id="pwa-update-open" class="btn" type="button">Review update</button> <button id="pwa-defer" class="btn" type="button">Later</button></div>
+        </section>
 
         <section id="samples" class="panel" aria-labelledby="samples-heading">
           <h2 id="samples-heading">How the samples are built</h2>
@@ -390,11 +429,11 @@
       <section data-screen="notfound" id="screen-notfound" aria-labelledby="h-notfound" hidden>
         <h1 id="h-notfound" tabindex="-1">Page not found</h1>
         <p>There is no screen at this address. The link may be mistyped or from an older version.</p>
-        <p><a class="btn primary" href="#/explore">Issues</a></p>
+        <p><a class="btn primary" href="/workbench" data-route="explore" data-cohort>Browse issues</a></p>
       </section>
     </main>
     <footer class="foot">
-      <p><a href="https://github.com/anirudh763/a11y-issue-warehouse">Source and data on GitHub</a> <a href="#/methods">Methods and rights</a></p>
+      <p><a href="https://github.com/anirudh763/a11y-issue-warehouse">Source and data on GitHub</a></p>
     </footer>
   </div>
 </div>
@@ -404,34 +443,20 @@
     <p class="wordmark" id="menu-title">Issue Warehouse</p>
     <button type="button" class="btn" id="menu-close">Close menu</button>
   </div>
-  <nav aria-label="Main menu" class="nav"><ul><li><a href="/overview" data-canonical="overview"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 10 9-7 9 7v10H3Z"/><path d="M9 20v-7h6v7"/></svg>Overview</a></li><li><a href="/workbench" data-canonical="workbench"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 5 6 7-6 7M13 19h7"/></svg>Workbench</a></li><li><a href="/reports" data-canonical="reports"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3h9l4 4v14H3V3h5M14 3v6h7M7 13h10M7 17h7"/></svg>Reports</a></li><li><a href="/settings" data-canonical="settings"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Settings</a></li></ul></nav>
+  <nav aria-label="Main menu" class="nav">
+      <ul>
+        <li><a href="/" data-route="overview">Overview</a></li>
+        <li><a href="/workbench" data-route="explore" data-cohort>Browse</a></li>
+        <li><a href="/export" data-route="manifest" data-cohort>Export</a></li>
+        <li><a href="/taxonomy" data-route="taxonomy" data-cohort>Taxonomy</a></li>
+        <li><a href="/sql" data-route="sql">SQL</a></li>
+        <li><a href="/help" data-route="methods">Help</a></li>
+      </ul>
+    </nav>
   <div class="rail-foot">
     <button type="button" class="btn theme-toggle" aria-pressed="false">Dark theme</button>
-    <a class="small" href="https://github.com/anirudh763/a11y-issue-warehouse">Source on GitHub</a>
   </div>
 </dialog>
-
-<dialog id="detail" aria-labelledby="d-title">
-  <div class="d-head">
-    <p class="d-meta" id="d-ref"></p>
-    <button type="button" class="btn icon" id="d-close" aria-label="Close details">
-      <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16"><path d="M3.7 2.3 8 6.6l4.3-4.3 1.4 1.4L9.4 8l4.3 4.3-1.4 1.4L8 9.4l-4.3 4.3-1.4-1.4L6.6 8 2.3 3.7z" fill="currentColor"/></svg>
-    </button>
-  </div>
-  <h2 id="d-title"></h2>
-  <dl class="d-facts" id="d-facts"></dl>
-  <h3>Labels</h3>
-  <ul class="d-labels" id="d-labels"></ul>
-  <h3>Why it is in this sample</h3>
-  <ul class="d-why" id="d-why"></ul>
-  <p><a id="d-link" class="btn primary" rel="noopener noreferrer">Open on GitHub</a></p>
-  <p id="d-live" class="sr-only" aria-live="polite" aria-atomic="true"></p>
-  <div class="d-nav">
-    <button type="button" class="btn" id="d-prev">Previous issue</button>
-    <button type="button" class="btn" id="d-next">Next issue</button>
-  </div>
-</dialog>
-
 
 <template id="product-surface-template">
     <header class="product-header"><a class="product-brand" href="#/">Issue Warehouse</a>
@@ -475,7 +500,7 @@
 <template id="backlog-template"><h2>Your issue backlog</h2><p>Private session · 2 MiB / 2,000 rows · heuristic categories, not verified defects</p><label>CSV or JSON<input id="backlog-file" type="file" accept=".csv,.json"></label><label>Public GitHub repository<input id="backlog-repo" placeholder="owner/repository" maxlength="200"></label><button id="backlog-fetch" type="button">Fetch public issues</button><button id="backlog-cancel" type="button">Clear private dataset</button><p id="backlog-status" role="status"></p><div id="backlog-mapping" hidden></div><div id="backlog-results"></div><button id="backlog-export" type="button" disabled>Export analysis (Markdown)</button><button id="backlog-csv" type="button" disabled>Export CSV</button><button id="backlog-print" type="button" disabled>Print analysis / PDF</button></template>
 <template id="pwa-footer-template"><details id="launch-menu"><summary>App & help</summary><div class="launch-actions"><button id="pwa-prepare" type="button">Prepare offline</button><button id="pwa-install" type="button" hidden>Install App</button><button id="pwa-install-help" type="button">Installation help</button><button id="pwa-quick" type="button">Quick start</button><button id="pwa-feedback" type="button">Report bug</button><button id="pwa-privacy" type="button">Privacy</button><button id="pwa-terms" type="button">Terms of Use</button><button id="pwa-security" type="button">Security & Offline Data</button></div></details><p id="pwa-status" role="status"></p><div id="pwa-update" hidden><span>Update available.</span> <button id="pwa-update-open" type="button">Review update</button><button id="pwa-defer" type="button">Later</button></div></template>
 <template id="pwa-dialog-template"><h2 id="launch-title"></h2><div id="launch-content"></div><p id="launch-status" role="status"></p><button id="launch-close" type="button">Close</button></template>
-<template id="pwa-content-2"><p>Save or export current work and finish running tasks. Other tabs for this app must be closed. Local profiles and saved work are retained.</p><label><input id="pwa-update-safe" type="checkbox"> I have saved or exported my work and finished active tasks.</label><button id="pwa-update-accept" type="button">Update and reload</button></template>
+<template id="pwa-content-2"><p>Finish active queries and export any results you need. Close other tabs for this app before updating.</p><label><input id="pwa-update-safe" type="checkbox"> I have saved or exported my work and finished active tasks.</label><button id="pwa-update-accept" type="button">Update and reload</button></template>
 <template id="pwa-content-3"><p>This app is already running in standalone mode.</p></template>
 <template id="pwa-content-4"><ol><li>Open this page in Safari and choose Share.</li><li>Choose Add to Home Screen; enable Open as Web App where shown.</li></ol><p>If the option is missing, scroll the Share actions or open the page directly in Safari. JavaScript cannot open this system dialog.</p></template>
 <template id="pwa-content-5"><p>Use this browser’s menu and look for Install app or Add to Home Screen. Availability depends on the browser and offline preparation. You can keep using the website.</p></template>
@@ -489,14 +514,5 @@
 </template>
 <template id="sync-ui-template"><h2>Optional cloud sync</h2><p id="cloud-destination"></p><label for="cloud-email">Cloud account email</label><input id="cloud-email" type="email" maxlength="254" autocomplete="username"><label for="cloud-password">Cloud account password</label><input id="cloud-password" type="password" maxlength="1024" autocomplete="current-password"><button id="cloud-connect" type="button">Sign in to cloud</button><label><input id="cloud-consent" type="checkbox"> I choose to transfer selected saved work or request remote deletion</label><div id="cloud-dataset-option" hidden><label><input id="cloud-dataset" type="checkbox"> Include current private dataset</label></div><button id="cloud-read" type="button">Read remote revision</button><button id="cloud-push" type="button">Push saved work</button><pre id="cloud-preview"></pre><button id="cloud-review" type="button">Review remote for local restore</button><button id="cloud-local" type="button">Keep local on cloud</button><button id="cloud-delete" type="button">Delete remote workspace</button><button id="cloud-disconnect" type="button">Disconnect cloud</button><p id="cloud-status" role="status"></p><button id="cloud-close" type="button">Close</button>
 </template>
-<template id="canonical-pages-template"><section data-screen="overview" id="screen-overview" aria-labelledby="h-overview" hidden>
- <h1 id="h-overview" tabindex="-1">Overview</h1>
- <p id="overview-status" role="status">Loading the published snapshot…</p>
- <div class="overview-grid"><section class="box pad"><h2>Find issues</h2><form id="overview-search-form"><label for="overview-search">Search the accessibility sample</label><input class="input" type="search" id="overview-search" maxlength="200" placeholder="Search titles or issue numbers"><button class="btn primary" type="submit">Open results</button></form><p id="overview-search-status" role="status"></p><ul id="overview-search-results"></ul></section>
- <section class="box pad"><h2>Snapshot</h2><dl class="snapshot-fields"><dt>Public records</dt><dd id="overview-rows">—</dd><dt>Collected</dt><dd id="overview-collected">—</dd><dt>Source SHA-256</dt><dd id="overview-hash">Pending</dd><dt>Trust</dt><dd id="overview-trust">Checking manifest</dd></dl><p class="small">Weak selection labels; not verified defects.</p><a class="btn" href="/workbench" data-canonical="workbench">Browse issues</a></section></div>
- <details class="panel"><summary>Research and provenance</summary><nav class="research-navigation nav" aria-label="Research"><ul><li><a href="#/sql" data-route="sql">SQL workspace</a></li><li><a href="/taxonomy" data-route="taxonomy">Taxonomy</a></li><li><a href="/export" data-route="manifest">Dataset manifest</a></li><li><a href="#/methods" data-route="methods">Methods and rights</a></li></ul></nav></details>
- <server-workspace view="overview"></server-workspace></section>
- <section data-screen="reports" id="screen-reports" aria-labelledby="h-reports" hidden><h1 id="h-reports" tabindex="-1">Reports</h1><p id="reports-current">No query or private backlog analysis yet.</p><div id="reports-results"></div><details class="panel" id="reports-manifest"><summary>Filtered dataset manifest and exports</summary></details><server-workspace view="reports"></server-workspace></section>
- <section data-screen="settings" id="screen-settings" aria-labelledby="h-settings" hidden><h1 id="h-settings" tabindex="-1">Settings</h1><server-workspace view="settings"></server-workspace><details class="panel" id="settings-browser"><summary>Browser profiles and encrypted backup</summary><p>Retained browser profiles and encrypted files are separate from your server account. Import or restore them explicitly.</p><div id="settings-local"></div></details><details class="panel" id="settings-offline"><summary>Offline and app help</summary></details><details class="panel" id="settings-diagnostics"><summary>Diagnostics</summary></details></section></template>
 </body>
 </html>

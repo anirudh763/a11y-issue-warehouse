@@ -118,3 +118,19 @@ UI/UX Pro Max matches Research Lab / University Department, Minimalism & Swiss S
 ## Canonical workspace routes (November 16, 2026)
 
 The persistent desktop rail and native mobile menu contain Overview, Workbench, Reports, and Settings. The root opens Overview. Alabaster, teal, navy, DM Sans, semantic tokens, and the existing research catalogue remain the design language. Workbench places the public search and issue list first, with bounded SQL and private issue intake in native disclosures. Reports contains actual query/split exports, cohort manifests, and server records. Settings separates server accounts/snapshots from retained browser profiles, encrypted backup, offline files, and diagnostics. Legacy research routes reuse their original tools and preserve meaningful aliases.
+
+
+## Public explorer routes
+
+Overview opens at the root and presents the pooled closure finding with the sample counts
+and weak-label caveat. Its primary action opens Browse. The public route set uses
+`/workbench` for Browse, `/issue/:owner/:repo/:number` for a record, `/export` for the
+current selection, `/taxonomy` for inclusion and label counts, `/sql` for read-only
+queries and `/help` for methods and offline access. Legacy hashes redirect to the public
+paths. Filter and pagination state travel in the query string.
+
+Browse opens with one collapsed filter panel, which includes the year distribution.
+The result list uses 25 records per page. Issue detail shows the selection evidence and
+source link and advances to the filtered export. Export places format and download next
+to the current filters and keeps its preview collapsed on entry. Current navigation,
+keyboard focus and filter context follow the route.

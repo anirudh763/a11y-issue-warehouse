@@ -24,8 +24,11 @@ ROUTES = {
     'hashwing': ('/', '/verify', '/benchmarks', '/system'),
     'mavframe': ('/', '/anomalies', '/stream', '/system'),
     'cuereport': ('/', '/ablation', '/statistics', '/system'),
-    'issue-warehouse': ('/', '/taxonomy', '/export', '/system'),
+    'issue-warehouse': ('/', '/taxonomy', '/export', '/sql', '/help', '/browse', '/explore',
+                        '/manifest', '/methods', '/login', '/signup', '/saved', '/profile',
+                        '/not-found', '/index.html', '/app'),
 }
+WAREHOUSE_ISSUE_PATH = re.compile(r'/issue/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+/[1-9][0-9]*')
 CANONICAL_ROUTES = ('/overview', '/workbench', '/reports', '/settings')
 ROUTES = {app: (*paths, *CANONICAL_ROUTES) for app, paths in ROUTES.items()}
 ENDPOINTS = ('/healthz', '/readyz', '/metrics', '/api/system')
@@ -33,7 +36,7 @@ REQUIRED_ASSETS = {
     'hashwing': ('console/precache.json',),
     'mavframe': ('mavframe.wasm', 'js/app.js'),
     'cuereport': (),  # The public entry bundles the core and dataset inline.
-    'issue-warehouse': ('data/issues.json', 'data/manifest.json', 'explorer.js'),
+    'issue-warehouse': ('data/issues.json', 'data/manifest.json', 'data/overview.json', 'explorer.js'),
 }
 READINESS_SCOPE = 'Local HTTP asset availability only; no browser/domain verification'
 RESPONSE_HEADERS = (
@@ -399,8 +402,14 @@ class Handler(SimpleHTTPRequestHandler):
                     return
                 self._json(404, {'error': 'Unknown API endpoint'}, head)
                 return
-            if path in ROUTES[self.server.app]:
-                self.route = path
+            warehouse = self.server.app == 'issue-warehouse'
+            route = (path.rstrip('/') or '/') if warehouse else path
+            alias = route.removeprefix('/app') if warehouse and route.startswith('/app/') else route
+            if alias in ROUTES[self.server.app]:
+                self.route = alias
+                relative = self.server.index
+            elif warehouse and WAREHOUSE_ISSUE_PATH.fullmatch(route):
+                self.route = '/issue/:owner/:repo/:number'
                 relative = self.server.index
             else:
                 relative = path.removeprefix('/flightseal/') if self.server.app == 'hashwing' and path.startswith('/flightseal/') else path.lstrip('/')
@@ -409,7 +418,9 @@ class Handler(SimpleHTTPRequestHandler):
             with source:
                 size = os.fstat(source.fileno()).st_size
                 kind = {'.wasm': 'application/wasm', '.mjs': 'text/javascript', '.webmanifest': 'application/manifest+json', '.md': 'text/plain', '.sql': 'text/plain', '.ttf': 'font/ttf', '.woff2': 'font/woff2'}.get(Path(name).suffix) or mimetypes.guess_type(name)[0] or 'application/octet-stream'
-                entry = self.server.persistence is not None and (self.route != 'static' or relative.rstrip('/') in {self.server.index, str(Path(self.server.index).parent)})
+                entry = not warehouse and self.server.persistence is not None and (
+                    self.route != 'static' or relative.rstrip('/') in {self.server.index, str(Path(self.server.index).parent)}
+                )
                 body = source.read(1024 * 1024 + 1) if entry else None
                 if body is not None:
                     if b'<meta name="server-persistence" content="enabled">' not in body:

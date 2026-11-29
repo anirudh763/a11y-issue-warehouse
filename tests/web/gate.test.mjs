@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 // Root visual gate for the light rebuild (rebuild.md, "Root visual gate"): screens as hash
-// routes, no page overflow at 320/768/1440, the mobile Menu sheet, focus on the H1 after a
+// paths, no page overflow at 320/768/1440, the mobile Menu sheet, focus on the H1 after a
 // route change, Back/Forward and deep links, axe in light (default) and dark (opt-in), light
 // by default under an OS dark preference, no console errors, CSP unchanged.
 //
@@ -15,10 +15,12 @@ before(start);
 after(stop);
 
 const SCREENS = [
-  ['#/explore', 'Issues', 'Issues'],
-  ['#/sql', 'SQL', 'SQL'],
-  ['#/manifest', 'Manifest', 'Manifest'],
-  ['#/methods', 'Methods', 'Methods'],
+  ['/', 'Overview'],
+  ['/workbench', 'Browse'],
+  ['/sql', 'SQL'],
+  ['/export', 'Export'],
+  ['/taxonomy', 'Taxonomy'],
+  ['/help', 'Help'],
 ];
 
 const h1 = (page) => page.evaluate(() => {
@@ -35,16 +37,17 @@ const fits = (page) => page.evaluate(() => document.scrollingElement.scrollWidth
 for (const width of [320, 768, 1440]) {
   test(`no page-level horizontal overflow on every screen at ${width} px`, async () => {
     const page = await open('', { width, height: 900 });
-    for (const [hash, title] of SCREENS) {
-      await page.evaluate((h) => { location.hash = h; }, hash);
+    for (const [route, title] of SCREENS) {
+      await page.goto(new URL(route, ctx.base).href);
+      await page.waitForSelector('html[data-ready=true]');
       await page.waitForFunction((t) => document.querySelector('main section[data-screen]:not([hidden]) h1')?.textContent.trim() === t, title);
-      assert.ok(await fits(page), `${hash} fits at ${width} px (${await page.evaluate(() => document.scrollingElement.scrollWidth)})`);
+      assert.ok(await fits(page), `${route} fits at ${width} px (${await page.evaluate(() => document.scrollingElement.scrollWidth)})`);
       // Any table wider than its box scrolls inside a labelled, focusable region.
       const loose = await page.$$eval('main section[data-screen]:not([hidden]) table', (ts) => ts.filter((t) => {
         const wrap = t.closest('[role="region"][aria-label][tabindex="0"]');
         return !wrap;
       }).length);
-      assert.equal(loose, 0, `${hash}: every table sits in a labelled scroll region`);
+      assert.equal(loose, 0, `${route}: every table sits in a labelled scroll region`);
     }
     await page.close();
   });
@@ -52,18 +55,20 @@ for (const width of [320, 768, 1440]) {
 
 test('each screen has its own route, title and H1; nav marks the current item', async () => {
   const page = await open();
-  assert.equal(await h1(page), 'Issues', 'Explicit catalogue entry shows Issues');
-  await page.evaluate(()=>{location.hash='#/methods';});await page.waitForFunction(()=>document.querySelector('#screen-methods').hidden===false);
-  for (const [hash, title, short] of SCREENS) {
-    await page.evaluate(hash=>{location.hash=hash;},hash);
+  assert.equal(await h1(page), 'Browse', 'Explicit catalogue entry shows Browse');
+  const nav = page.getByRole('navigation', { name: 'Main', exact: true });
+  for (const [route, title] of SCREENS) {
+    const link = nav.getByRole('link', { name: title, exact: true });
+    await link.press('Enter');
     await page.waitForFunction((t) => document.querySelector('main section[data-screen]:not([hidden]) h1')?.textContent.trim() === t, title);
-    assert.equal(new URL(page.url()).hash, hash);
-    assert.equal(await page.title(), `${short} – Issue Warehouse`);
-    const canonical=title==='Manifest'?'reports':['SQL','Issues'].includes(title)?'workbench':null;
-    if(canonical){assert.equal(await page.getAttribute(`#rail a[data-canonical="${canonical}"]`,'aria-current'),'page');assert.equal(await page.$$eval('#rail a[aria-current="page"]',a=>a.length),1);}
+    assert.equal(new URL(page.url()).pathname, route);
+    assert.equal(new URL(page.url()).hash, '');
+    assert.equal(await page.title(), `${title} – Issue Warehouse`);
+    assert.equal(await link.getAttribute('aria-current'), 'page');
+    assert.equal(await nav.locator('a[aria-current="page"]').count(), 1);
     assert.equal(await page.$$eval('main section[data-screen]:not([hidden])', (s) => s.length), 1, 'only one screen is shown');
-    assert.ok(await activeIsH1(page), `focus is on the H1 after going to ${hash}: ${await page.evaluate(()=>JSON.stringify({tag:document.activeElement.tagName,id:document.activeElement.id,hidden:document.activeElement.closest('[hidden]')?.id}))}`);
-    assert.match(await page.textContent('.crumbs'), new RegExp(`Issue Warehouse\\s*/\\s*${short}`));
+    assert.ok(await activeIsH1(page), `focus is on the H1 after going to ${route}`);
+    assert.match(await page.locator('.crumbs').innerText(), new RegExp(`Issue Warehouse\\s*/\\s*${title}`));
   }
   assert.deepEqual(page.errors, []);
   await page.close();
@@ -78,9 +83,9 @@ test('Explore lists actual candidate rows from all of the data, not an excerpt',
   const first = await page.$$eval('#rows tr', (rows) => rows.slice(0, 5).map((r) => r.textContent));
   for (const t of first) assert.match(t, /#\d+/, 'each row shows its issue number');
   const evidence = await page.$$eval('#rows td.c-evidence', (c) => c.map((x) => x.textContent.trim()));
-  assert.ok(evidence.length === 100 && evidence.every((e) => /Label|Keyword|Comparison/.test(e)), 'every row says why it was included');
+  assert.ok(evidence.length === 25 && evidence.every((e) => /Label|Keyword|Comparison/.test(e)), 'every row says why it was included');
   const links = await page.$$eval('#rows a.gh-link', (a) => a.map((x) => x.href));
-  assert.equal(links.length, 100);
+  assert.equal(links.length, 25);
   assert.ok(links.every((h) => /^https:\/\/github\.com\/[^/]+\/[^/]+\/issues\/\d+$/.test(h)));
   await page.close();
 });
@@ -120,9 +125,9 @@ for (const width of [375, 768]) {
     assert.equal(await page.evaluate(() => document.activeElement.id), 'menu-btn', 'Close menu returns focus');
     // choosing a destination closes the sheet and lands on that screen's H1
     await menu.click();
-    await page.click('#menu-sheet a[href="/reports"]');
+    await page.click('#menu-sheet a[href="/export"]');
     await page.waitForFunction(() => !document.querySelector('#menu-sheet').open);
-    assert.equal(await h1(page), 'Reports');
+    assert.equal(await h1(page), 'Export');
     assert.ok(await activeIsH1(page));
     await page.close();
   });
@@ -134,31 +139,31 @@ test('Back/Forward restore the screen and its filters; deep links load directly'
   const n = expected('q=talkback&state=open');
   assert.equal(await page.$eval('#count', (c) => Number(c.dataset.count)), n);
   await page.click('#to-manifest');
-  await page.waitForFunction(() => location.hash === '#/manifest');
+  await page.waitForURL(url => url.pathname === '/export');
   assert.equal(await page.$eval('#manifest-count', (c) => Number(c.dataset.count)), n, 'manifest uses the Explore filters');
   await page.goBack();
-  await page.waitForFunction(() => location.hash === '#/explore');
-  assert.equal(await h1(page), 'Issues');
+  await page.waitForURL(url => url.pathname === '/workbench');
+  assert.equal(await h1(page), 'Browse');
   assert.equal(await page.inputValue('#q'), 'talkback');
   assert.ok(await page.isChecked('#facet-state input[value="open"]'));
   assert.equal(await page.$eval('#count', (c) => Number(c.dataset.count)), n);
   await page.goForward();
-  await page.waitForFunction(() => location.hash === '#/manifest');
-  assert.equal(await h1(page), 'Manifest');
+  await page.waitForURL(url => url.pathname === '/export');
+  assert.equal(await h1(page), 'Export');
   await page.close();
   const deep = await open('?app=AntennaPod/AntennaPod#/manifest');
-  assert.equal(await h1(deep), 'Manifest');
+  assert.equal(await h1(deep), 'Export');
   assert.equal(await deep.$eval('#manifest-count', (c) => Number(c.dataset.count)), expected('app=AntennaPod/AntennaPod'));
   await deep.close();
 });
 
 test('old links keep working and unknown routes get a Not found screen', async () => {
-  for (const [old, title, hash] of [['#about', 'Methods', '#/methods'], ['#leakage', 'Methods', '#/methods'],
-    ['#explorer', 'Issues', '#/explore'], ['?state=open', 'Workbench', '']]) {
+  for (const [old, title, route] of [['#about', 'Help', '/help'], ['#leakage', 'Help', '/help'],
+    ['#explorer', 'Browse', '/workbench'], ['/?state=open', 'Browse', '/workbench']]) {
     const page = await open(old);
     assert.equal(await h1(page), title, old);
-    if (old === '?state=open') { assert.ok(await page.isChecked('#facet-state input[value="open"]')); assert.equal(Number(await page.locator('#count').getAttribute('data-count')), expected('state=open')); }
-    if (old.startsWith('#') && old !== '#explorer') assert.equal(new URL(page.url()).hash, hash);
+    if (old === '/?state=open') { assert.ok(await page.isChecked('#facet-state input[value="open"]')); assert.equal(Number(await page.locator('#count').getAttribute('data-count')), expected('state=open')); }
+    assert.equal(new URL(page.url()).pathname, route);
     await page.close();
   }
   const about = await open('#about');
@@ -167,9 +172,9 @@ test('old links keep working and unknown routes get a Not found screen', async (
   const page = await open('#/nope');
   assert.equal(await h1(page), 'Page not found');
   assert.equal(await page.title(), 'Page not found – Issue Warehouse');
-  await page.click('main section[data-screen="notfound"] a[href="#/explore"]');
-  await page.waitForFunction(() => location.hash === '#/explore');
-  assert.equal(await h1(page), 'Issues');
+  await page.click('main section[data-screen="notfound"] a[href="/workbench"]');
+  await page.waitForURL(url => url.pathname === '/workbench');
+  assert.equal(await h1(page), 'Browse');
   await page.close();
 });
 
@@ -200,12 +205,13 @@ test('light by default even when the OS prefers dark; dark only by explicit choi
 for (const theme of ['light', 'dark']) {
   for (const width of [1280, 320]) {
     test(`axe-core 0 violations on every screen, ${theme}, ${width} px`, async () => {
-      const page = await open('', { width, setup: theme === 'dark' ? (p) => p.addInitScript(() => { try { localStorage.setItem('warehouse-theme', 'dark'); } catch {} }) : undefined });
+      const page = await open('', { width, setup: theme === 'dark' ? (p) => p.addInitScript(() => { try { localStorage.setItem('issue_warehouse_theme_v1', 'dark'); } catch {} }) : undefined });
       assert.equal(await page.getAttribute('html', 'data-theme'), theme === 'dark' ? 'dark' : 'light');
-      for (const [hash, title] of [...SCREENS, ['#/nope', 'Page not found']]) {
-        await page.evaluate((h) => { location.hash = h; }, hash);
+      for (const [route, title] of [...SCREENS, ['/#/nope', 'Page not found']]) {
+        await page.goto(new URL(route, ctx.base).href);
+        await page.waitForSelector('html[data-ready=true]');
         await page.waitForFunction((t) => document.querySelector('main section[data-screen]:not([hidden]) h1')?.textContent.trim() === t, title);
-        assert.deepEqual(await axe(page), [], `${hash} ${theme} ${width}`);
+        assert.deepEqual(await axe(page), [], `${route} ${theme} ${width}`);
       }
       if (width === 320) {
         await page.click('#menu-btn');
@@ -246,6 +252,7 @@ test('free launch has no research service solicitation', async () => {
 // year, is keyboard operable and has a table alternative with the same numbers.
 test('issues-over-time strip: live counts, keyboard toggles the year filter, table alternative agrees', async () => {
   const page = await open('?app=AntennaPod/AntennaPod');
+  if (await page.getAttribute('#facets', 'open') === null) await page.click('#facets > summary');
   if(await page.locator('#cohort-options').isVisible())await page.locator('#cohort-options > summary').click();if(await page.locator('#cohort-timeline').isVisible())await page.locator('#cohort-timeline > summary').click();
   assert.ok(await page.$('#timeline[role="region"][aria-label]'), 'strip is a labelled region');
   const bars = await page.$$eval('#timeline button[data-year]', (b) => b.map((x) => ({ year: x.dataset.year, n: Number(x.dataset.count), pressed: x.getAttribute('aria-pressed'), name: x.textContent.replace(/\s+/g, ' ').trim() })));
@@ -283,6 +290,8 @@ test('research catalogue: wrapping facets with live counts precede full-width re
   const page = await open('', { width: 1440 });
   const [facets, results] = await page.evaluate(() => ['#facets', '#results'].map((s) => document.querySelector(s).getBoundingClientRect()));
   assert.ok(facets.bottom <= results.top && Math.abs(facets.width - results.width) < 2, 'facets form a band above full-width records');
+  assert.equal(await page.getAttribute('#facets', 'open'), null, 'filters begin collapsed on desktop');
+  await page.click('#facets > summary');
   const groups = await page.$$eval('#facet-list fieldset', (list) => list.map((x) => x.getBoundingClientRect().top));
   assert.equal(new Set(groups).size, 1, 'facet groups share a horizontal band on desktop');
   const firstRecordBottom = await page.$eval('#rows tr:first-child', (row) => row.getBoundingClientRect().bottom);
@@ -335,6 +344,7 @@ test('in-app Back/Forward revert and reapply a filter change (checkbox and count
   const all = expected('');
   const open_ = expected('state=open');
   const box = '#facet-state input[value="open"]';
+  await page.click('#facets > summary');
   assert.equal(await page.isChecked(box), false);
   await page.check(box);
   await page.waitForFunction(() => new URLSearchParams(location.search).get('state') === 'open');
@@ -351,6 +361,7 @@ test('in-app Back/Forward revert and reapply a filter change (checkbox and count
   assert.equal(await page.isChecked(box), true, 'Forward checks it again');
   assert.equal(await page.$eval('#count', (c) => Number(c.dataset.count)), open_, 'Forward restores the filtered count');
   // and a year chosen in the strip goes the same way
+  if (await page.locator('#cohort-timeline > summary').isVisible()) await page.locator('#cohort-timeline > summary').click();
   await page.click('#timeline button[data-year="2020"]');
   await page.waitForFunction(() => new URLSearchParams(location.search).get('year') === '2020');
   await page.goBack();
@@ -371,10 +382,13 @@ for (const width of [320, 1440]) {
     const page = await open('?q=talkback#/explore', { width, height: 900 });
     if ((await page.getAttribute('#facets', 'open')) === null) await page.click('#facets > summary');
     await page.click('#timeline-alt > summary');
-    for (const hash of ['#/explore', '#/manifest']) {
-      if (hash !== '#/explore') {
-        await page.evaluate((h) => { location.hash = h; }, hash);
-        await page.waitForFunction((h) => location.hash === h, hash);
+    for (const route of ['/workbench', '/export']) {
+      if (route === '/export') {
+        await page.goto(new URL('/export?q=talkback', ctx.base).href);
+        await page.waitForSelector('html[data-ready=true]');
+        for (const selector of ['#export-format', '#download-export', '#export-preview > summary']) {
+          assert.ok(await page.locator(selector).isVisible(), selector);
+        }
       }
       const small = await page.$$eval(TARGETS, (els) => els.filter((e) => {
         if (e.closest('[hidden]') || e.closest('dialog:not([open])') || e.classList.contains('sr-only')) return false;
@@ -383,8 +397,8 @@ for (const width of [320, 1440]) {
         return r.width < 44 || r.height < 44;
       }).map((e) => `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ''}.${e.className} "${e.textContent.trim().slice(0, 30)}" ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
       const counted = await page.$$eval(TARGETS, (els) => els.filter((e) => e.getBoundingClientRect().width > 0).length);
-      assert.ok(counted > 20, `${hash}: measured ${counted} targets`);
-      assert.deepEqual(small, [], `${hash} at ${width} px`);
+      if (route === '/workbench') assert.ok(counted > 20, `${route}: measured ${counted} targets`);
+      assert.deepEqual(small, [], `${route} at ${width} px`);
     }
     await page.close();
   });

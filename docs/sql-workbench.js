@@ -2,6 +2,8 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const M = window.WarehouseModel;
+  const script = document.currentScript?.src;
+  const asset = path => script ? new URL(path, script) : path;
   let raw; let rows; let provenance; let worker; let serial = 0; let active = null;
   let lastSQL = ''; let splitSeed = null; let busy = false; let verified = false;
   let queryReady = false; let splitReady = false;
@@ -11,8 +13,13 @@
   const serverEnabled=()=>!!document.querySelector('meta[name=server-persistence][content=enabled]');
 
   const QUERY_KEY = 'issue_warehouse_guest_query_v1';
+  const LEGACY_GUEST_QUERY_KEY = 'warehouse-query-v1';
   function discardSavedQuery() {
-    try { sessionStorage.removeItem(recoveryKey || (serverEnabled() ? 'issue_warehouse_no_principal' : QUERY_KEY)); return true; } catch { return false; }
+    try {
+      sessionStorage.removeItem(recoveryKey || (serverEnabled() ? 'issue_warehouse_no_principal' : QUERY_KEY));
+      if (!serverEnabled() && !recoveryKey) sessionStorage.removeItem(LEGACY_GUEST_QUERY_KEY);
+      return true;
+    } catch { return false; }
   }
   function saveQuery() {
     const query = $('sql-query').value;
@@ -41,7 +48,8 @@
     if(serverEnabled()&&!recoveryKey)return;
     if (window.ProductSurface?.profiles.current()) return;
     try {
-      const query = sessionStorage.getItem(recoveryKey || QUERY_KEY);
+      const current = sessionStorage.getItem(recoveryKey || QUERY_KEY);
+      const query = current ?? (!serverEnabled() && !recoveryKey ? sessionStorage.getItem(LEGACY_GUEST_QUERY_KEY) : null);
       if (query !== null && new TextEncoder().encode(query).byteLength <= 4096) {
         $('sql-query').value = query;
         $('sql-recovery-status').textContent = 'Restored query; not run. Results require Run query.';
@@ -91,7 +99,7 @@
   }
 
   async function fetchManifest() {
-    const response = await fetch('data/manifest.json', { credentials: 'omit', signal: AbortSignal.timeout(10000) });
+    const response = await fetch(asset('data/manifest.json'), { mode: 'same-origin', credentials: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(10000) });
     if (!response.ok) throw new Error(`Manifest request failed (HTTP ${response.status}).`);
     const reader = response.body.getReader(); const chunks = []; let size = 0;
     while (true) {
@@ -116,7 +124,7 @@
 
   function ensureWorker() {
     if (worker) return;
-    const ownedWorker = new Worker('sql-worker.js', { type: 'module' });worker=ownedWorker;
+    const ownedWorker = new Worker(asset('sql-worker.js'), { type: 'module' });worker=ownedWorker;
     ownedWorker.addEventListener('message', (event) => {
       if(worker!==ownedWorker)return;
       const message = event.data;

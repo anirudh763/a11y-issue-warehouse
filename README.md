@@ -34,7 +34,7 @@ Search for a title term such as TalkBack, or enter an issue number. Use Filters 
 
 Download a matching cohort as CSV or JSON. The export records its filters, snapshot date and file digest so someone else can identify the same input. [Export example](https://a11y-issue-warehouse.vercel.app/export?q=TalkBack)
 
-Run `SELECT COUNT(*) FROM issues` to count rows in the published projection. The engine runs in the browser. [SQL workspace](https://a11y-issue-warehouse.vercel.app/#/sql)
+Run `SELECT COUNT(*) FROM issues` to count rows in the published projection. The engine runs in the browser. [SQL workspace](https://a11y-issue-warehouse.vercel.app/sql)
 
 The local rebuild uses the committed pages and needs no network after dependency installation. Setup and verification commands are in [Contributing](CONTRIBUTING.md).
 

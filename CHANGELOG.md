@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Give Overview, Browse, issue details, Export, Taxonomy, SQL and Help canonical paths.
+  Overview shows pooled closure results from the generated analysis summary. Browse pages
+  its records, and issue details carry the current filter selection into Export.
+  Help contains the offline controls.
 - Serve the static explorer from Vercel with explicit route rewrites, Wasm MIME,
   and response headers. Update canonical and share metadata, remove cross-app links
   from the public interface and refresh the offline cache.

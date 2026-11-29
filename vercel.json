@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "",
+  "buildCommand": "test -f docs/index.html && test -f docs/data/issues.json && test -f docs/vendor/duckdb-eh.wasm",
   "outputDirectory": "docs",
   "trailingSlash": false,
   "headers": [

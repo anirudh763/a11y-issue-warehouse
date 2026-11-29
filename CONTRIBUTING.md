@@ -14,8 +14,8 @@ contributions keep every number re-runnable from the saved pages in `data/raw/`.
 
 ## Setting up
 
-You need Python 3 and `make`. The pipeline is stdlib only; the tests and analysis need the
-packages in `requirements.txt`.
+You need Python 3.12 or 3.13 and `make`. The loader uses the standard library. The tests
+and analysis need the packages in `requirements.txt`.
 
 ```bash
 pip install -r requirements.txt

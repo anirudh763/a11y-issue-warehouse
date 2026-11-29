@@ -88,10 +88,10 @@ text and checks that the committed pages hold no unredacted contact address.
 an existing `data/warehouse.db` keeps the old text; rebuild with `make clean load`.
 
 **Effect on the outputs (rebuilt from a clean database on 2026-11-13).** Byte-identical
-(`cmp`) before and after: every file in `results/` except `index_benchmark.md` (its timings
-differ on every run, so the committed file was kept), the label shares printed by
+(`cmp`) before and after: every analysis file now in `results/`, the label shares printed by
 `analysis/label_shares.py`, and the `make check` results, so no number in the root README
-that comes from the warehouse changed. `docs/data/issues.json` changed in one title
+that comes from the warehouse changed. The [recorded index benchmark](handbook/benchmarks/index_benchmark.md)
+was kept because its timings differ on every run. `docs/data/issues.json` changed in one title
 (fenix#28360, as above). In `reproduction/`, six of the 2,452 issue bodies changed, so the
 two built inputs and the trained-classifier scores changed slightly (largest change in a
 fold mean or pooled score 0.036; details and the new tables in `reproduction/README.md`).

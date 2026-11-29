@@ -1,7 +1,7 @@
 """Time analysis/05 with and without idx_issues_repo_created on a copy of the warehouse.
 
-Prints (and writes to results/index_benchmark.md) the EXPLAIN QUERY PLAN lines that
-mention the inner `issues` lookup and the median wall time of repeated runs.
+Prints and writes the EXPLAIN QUERY PLAN lines that mention the inner `issues`
+lookup and the median wall time of repeated runs.
 """
 import argparse
 import pathlib
@@ -29,7 +29,8 @@ def measure(conn, runs):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--db", default="data/warehouse.db")
-    ap.add_argument("--out", default="results/index_benchmark.md")
+    ap.add_argument("--out", type=pathlib.Path,
+                    default=pathlib.Path("artifacts/local-benchmarks/index_benchmark.md"))
     ap.add_argument("--runs", type=int, default=21)
     args = ap.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
@@ -46,7 +47,8 @@ def main():
             f"Without the index: {ms_before:.1f} ms\n\n```\n" + "\n".join(plan_before) + "\n```\n\n"
             f"With `{INDEX}`: {ms_after:.1f} ms ({ms_before / ms_after:.1f}x faster)\n\n"
             "```\n" + "\n".join(plan_after) + "\n```\n")
-    pathlib.Path(args.out).write_text(text)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(text)
     print(text)
 
 

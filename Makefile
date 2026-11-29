@@ -1,8 +1,9 @@
 PY ?= python3
 DB ?= data/warehouse.db
 PORT ?= 8000
+ANALYSIS_OUT ?= results
 
-.PHONY: data load check analyze test site serve site-check e2e clean
+.PHONY: data load check analyze benchmark test site serve site-check e2e clean
 
 data:            ## fetch every query in config.json from GitHub into data/raw/ (network, slow)
 	$(PY) -m warehouse.extract --config config.json --raw data/raw --log data/queries_run.json
@@ -13,10 +14,12 @@ load:            ## build the SQLite warehouse from data/raw/ (offline, idempote
 check:           ## run the data-quality and schema-contract checks
 	$(PY) -m warehouse.checks --db $(DB)
 
-analyze:         ## run the analysis SQL, the index benchmark and the classifier
-	$(PY) analysis/run_analysis.py --db $(DB) --out results
-	$(PY) analysis/bench_index.py --db $(DB) --out results/index_benchmark.md
-	$(PY) analysis/classify.py --db $(DB) --out results
+analyze:         ## run the analysis SQL and classifier
+	$(PY) analysis/run_analysis.py --db "$(DB)" --out "$(ANALYSIS_OUT)"
+	$(PY) analysis/classify.py --db "$(DB)" --out "$(ANALYSIS_OUT)"
+
+benchmark:       ## time the index on this machine (writes to artifacts/local-benchmarks/)
+	$(PY) analysis/bench_index.py --db "$(DB)"
 
 test:            ## unit tests (no network)
 	$(PY) -m pytest -q tests

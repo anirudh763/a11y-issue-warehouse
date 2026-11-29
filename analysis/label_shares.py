@@ -1,9 +1,9 @@
-"""Shares behind the README's statements about the accessibility-issue sample.
+"""Shares behind the data handbook's statements about the accessibility-issue sample.
 
     python3 analysis/label_shares.py --db data/warehouse.db
 
-Prints the README sentences that contain these numbers; tests/test_label_shares.py
-checks that README.md says exactly this.
+Prints the data-handbook sentences that contain these numbers.
+tests/test_label_shares.py checks that handbook/DATA.md matches.
 """
 import argparse
 import sqlite3
@@ -59,7 +59,7 @@ def compute(conn):
 
 
 def sentences(s):
-    """The exact README sentences these numbers appear in."""
+    """The exact data-handbook sentences these numbers appear in."""
     n = "{:,}".format
     return [
         f"{n(s['label_only_no_word'])} of the {n(s['positives'])} accessibility-sample issues are "

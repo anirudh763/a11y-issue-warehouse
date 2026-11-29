@@ -1,13 +1,13 @@
 {
   "app": "issue-warehouse",
   "appVersion": null,
-  "version": "8a7936ad53ea33df",
+  "version": "afb58fa3f1df6b54",
   "files": [
     {
       "path": "index.html",
       "mime": "text/html",
-      "bytes": 52716,
-      "sha256": "3c46baaf94323a1f346f3f03e5672f119a7f5b16106049a46f794f0e705d6418"
+      "bytes": 52636,
+      "sha256": "98dc8d14be3cb1147d2a9a06f24cee8db334c5829c9291210dac2b708dc1486f"
     },
     {
       "path": "server-workspace.js",
@@ -192,8 +192,8 @@
     {
       "path": "explorer.js",
       "mime": "javascript",
-      "bytes": 67966,
-      "sha256": "d2aa8ecfc89517e6623fdad5f032dd2acd18a62faab3f0447981e8c757e4ad94"
+      "bytes": 67514,
+      "sha256": "759803bfcd23a6f1f32be9aeca485f6ea3dad181cf2f3ecca8149ea5823d51c2"
     },
     {
       "path": "atkinson-hyperlegible-latin-400-normal.woff2",

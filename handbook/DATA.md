@@ -12,7 +12,16 @@ repositories are listed in the table below; every record keeps its GitHub issue 
 
 **Removal:** to have a record removed from this copy, open an issue here (the "Wrong label
 or removal request" template), or, if you prefer not to post publicly, use the contact in
-[SECURITY.md](SECURITY.md). Removal requests from the person who filed an issue are honoured.
+[SECURITY.md](../SECURITY.md). Removal requests from the person who filed an issue are honoured.
+
+## Sample composition
+
+- mozilla-mobile/fenix contributes 583 of the 1,187 accessibility-sample issues (49.1%), 1,149 of the 2,477 classified issues (46.4%) and 1,159 of the 2,643 loaded issues (43.9%). Its archived tracker contributes only closed issues.
+- 114 of the 1,187 accessibility-sample issues are labelled accessibility but have no search word in title or body;
+  119 are labelled accessibility but are not a confirmed keyword hit. The latter count also includes labelled records that the keyword query did not return.
+- 504 of the 1,187 accessibility-sample issues carry a feature-request or enhancement label. That count describes the original GitHub labels.
+
+The label-share script computes these counts and percentages from the SQLite snapshot. The regression test checks the published sentences and rejects edited counts and percentages. [Calculation](../analysis/label_shares.py) · [Regression test](../tests/test_label_shares.py)
 
 ## Personal data and minimisation
 
@@ -90,7 +99,7 @@ an existing `data/warehouse.db` keeps the old text; rebuild with `make clean loa
 **Effect on the outputs (rebuilt from a clean database on 2026-11-13).** Byte-identical
 (`cmp`) before and after: every analysis file now in `results/`, the label shares printed by
 `analysis/label_shares.py`, and the `make check` results, so no number in the root README
-that comes from the warehouse changed. The [recorded index benchmark](handbook/benchmarks/index_benchmark.md)
+that comes from the warehouse changed. The [recorded index benchmark](benchmarks/index_benchmark.md)
 was kept because its timings differ on every run. `docs/data/issues.json` changed in one title
 (fenix#28360, as above). In `reproduction/`, six of the 2,452 issue bodies changed, so the
 two built inputs and the trained-classifier scores changed slightly (largest change in a

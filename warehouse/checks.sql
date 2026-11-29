@@ -86,7 +86,7 @@ JOIN labels l ON l.id = il.label_id AND LOWER(l.name) = LOWER(r.a11y_label)
 WHERE NOT EXISTS (SELECT 1 FROM issue_sources s WHERE s.issue_id = i.id AND s.source = 'label');
 
 -- check: keyword_source_has_keyword_in_text
--- known: GitHub matched "screen reader" as two separate words; these issues are excluded by the issue_class view (README, Data-quality finding)
+-- known: keyword-only hits without a configured term are excluded; 166 of 180 flagged records were excluded in the recorded snapshot (handbook/BASELINE.md)
 SELECT COUNT(*) FROM issues i
 JOIN issue_sources s ON s.issue_id = i.id AND s.source = 'keyword'
 WHERE NOT (LOWER(i.title || ' ' || COALESCE(i.body, '')) LIKE '%talkback%'

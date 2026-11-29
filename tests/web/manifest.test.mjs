@@ -42,8 +42,9 @@ function parseCSV(text) {
   return rows;
 }
 
-async function download(page, id) {
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.click(id)]);
+async function download(page, format) {
+  await page.selectOption('#export-format', format);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#download-export')]);
   const file = await dl.path();
   return { name: dl.suggestedFilename(), text: await readFile(file, 'utf8') };
 }
@@ -94,14 +95,14 @@ test('model: CSV quotes fields and neutralises spreadsheet formulas in titles', 
 // ---------- browser: the screen and the downloads ----------
 for (const query of ['', 'app=AntennaPod/AntennaPod&q=talkback', 'sample=comparison&app=wordpress-mobile/WordPress-Android&year=2019', 'category=label&state=closed', 'label=acknowledged&sample=all']) {
   test(`manifest download for "${query || 'default view'}" lists exactly the SQL selection`, async () => {
-    const page = await open(`${query ? `?${query}` : ''}#/manifest`);
+    const page = await open(`/export${query ? `?${query}` : ''}`);
     const n = expected(query);
     const ids = expectedIds(query);
     assert.equal(await page.$eval('#manifest-count', (c) => Number(c.dataset.count)), n);
     const hash = await sha256();
     await page.waitForFunction(() => document.querySelector('#manifest-hash').dataset.hash);
     assert.equal(await page.$eval('#manifest-hash', (c) => c.dataset.hash), hash);
-    const json = await download(page, '#dl-json');
+    const json = await download(page, 'json');
     assert.match(json.name, /^warehouse-manifest-2026-11-11-\d+\.json$/);
     const m = JSON.parse(json.text);
     assert.equal(m.count, n);
@@ -111,7 +112,7 @@ for (const query of ['', 'app=AntennaPod/AntennaPod&q=talkback', 'sample=compari
     const sorted = (q) => [...new URLSearchParams(q)].map(([k, v]) => `${k}=${v}`).sort();
     assert.deepEqual(sorted(m.filter.query), sorted(query), 'the filter query reproduces the view');
     assert.match(m.caveat, /weak labels/i);
-    const csv = parseCSV((await download(page, '#dl-csv')).text);
+    const csv = parseCSV((await download(page, 'csv')).text);
     assert.equal(csv.length - 1, n, 'one CSV row per issue');
     const col = (name) => csv[0].indexOf(name);
     assert.deepEqual(csv.slice(1).map((r) => r[col('id')]).sort(), ids);
@@ -122,27 +123,31 @@ for (const query of ['', 'app=AntennaPod/AntennaPod&q=talkback', 'sample=compari
 }
 
 test('manifest screen: filter definition, snapshot, caveat, preview rows; empty set disables download', async () => {
-  const page = await open('?app=signalapp/Signal-Android&state=open#/manifest');
+  const page = await open('/export?app=signalapp/Signal-Android&state=open');
   const text = await page.textContent('main section[data-screen="manifest"]');
   assert.match(text, /App: signalapp\/Signal-Android/);
   assert.match(text, /State: open/);
   assert.match(text, /2026-11-11/);
   assert.match(text, /weak label/i);
+  assert.equal(await page.locator('#export-preview').getAttribute('open'), null);
+  await page.locator('#export-preview > summary').press('Enter');
   const ids = await page.$$eval('#manifest-rows tr', (r) => r.map((x) => x.querySelector('td').textContent.trim()));
   assert.deepEqual([...ids].sort(), expectedIds('app=signalapp/Signal-Android&state=open'));
   assert.deepEqual(await axe(page), []);
   await page.close();
-  const empty = await open('?sample=all&q=zzqqxxnotatitle#/manifest');
+  const empty = await open('/export?sample=all&q=zzqqxxnotatitle');
   assert.equal(await empty.$eval('#manifest-count', (c) => Number(c.dataset.count)), 0);
-  assert.ok(await empty.isDisabled('#dl-csv'));
-  assert.ok(await empty.isDisabled('#dl-json'));
+  for (const format of ['csv', 'json']) {
+    await empty.selectOption('#export-format', format);
+    assert.ok(await empty.isDisabled('#download-export'));
+  }
   assert.match(await empty.textContent('main section[data-screen="manifest"]'), /No issues match/);
   await empty.close();
 });
 
 test('manifest screen: data file that fails to load is an error state, downloads disabled', async () => {
-  const page = await open('#/manifest', { ready: 'error', setup: (p) => p.route('**/data/issues.json', (r) => r.fulfill({ status: 404, body: 'x' })) });
-  assert.match(await page.textContent('#manifest-status'), /Could not load the issue data/);
-  assert.ok(await page.isDisabled('#dl-csv'));
+  const page = await open('/export', { ready: 'error', setup: (p) => p.route('**/data/issues.json', (r) => r.fulfill({ status: 404, body: 'x' })) });
+  assert.match(await page.textContent('#manifest-status'), /Could not load data\/issues\.json .*Retry loading the snapshot/);
+  assert.ok(await page.isDisabled('#download-export'));
   await page.close();
 });

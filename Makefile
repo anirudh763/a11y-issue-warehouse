@@ -35,13 +35,13 @@ site:            ## export the warehouse to docs/data/issues.json for the explor
 
 serve: load site  ## build the warehouse and the explorer data, then serve docs/ on http://localhost:$(PORT)/
 	@echo "Explorer: http://localhost:$(PORT)/  (Ctrl+C to stop)"
-	$(PY) -m http.server $(PORT) --bind 127.0.0.1 -d docs
+	$(PY) -m warehouse.serve --port $(PORT)
 
 site-check:      ## fail if docs/data/issues.json is not a fresh export of $(DB)
 	$(PY) -m warehouse.export_site --db "$(DB)" --out docs/data --results "$(ANALYSIS_OUT)" --check
 
 e2e:             ## browser test of the explorer (needs `npm ci` in tests/web and $(DB))
-	WAREHOUSE_DB="$(DB)" node --test --test-concurrency=1 tests/web/explorer.test.mjs tests/web/gate.test.mjs tests/web/manifest.test.mjs tests/web/workbench.test.mjs
+	WAREHOUSE_DB="$(DB)" node --test --test-concurrency=1 tests/web/explorer.test.mjs tests/web/gate.test.mjs tests/web/manifest.test.mjs tests/web/workbench.test.mjs tests/web/linear-explorer.test.mjs
 
 clean:
 	rm -f -- "$(DB)"

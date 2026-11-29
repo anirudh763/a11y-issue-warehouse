@@ -25,6 +25,7 @@ from warehouse import __version__
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FILENAME = "issues.json"
 MANIFEST_FILENAME = "manifest.json"
+OVERVIEW_FILENAME = "overview.json"
 SCHEMA_VERSION = 1
 PROJECTION_SCHEMA = [
     {"name": "repo", "type": "VARCHAR"}, {"name": "number", "type": "INTEGER"},
@@ -88,6 +89,26 @@ def read_leakage(results_dir):
                                                        "recall_on_label_only")},
                          "label_only_positives": int(row["label_only_positives"])})
     return rows
+
+
+def render_overview(results_dir):
+    """Publish the pooled closure rows from the generated research summary."""
+    summary = (pathlib.Path(results_dir) / "summary.md").read_text(encoding="utf-8")
+    _, heading, table = summary.partition(
+        "## Days from open to close, all repositories pooled (closed issues only)"
+    )
+    if not heading:
+        raise ValueError("Missing closure table in results/summary.md")
+    table = table.split("\n## ", 1)[0]
+    rows = {}
+    groups = {"accessibility": "accessibility", "other": "comparison"}
+    for group, closed, median in re.findall(
+        r"^\| (accessibility|other) \| (\d+) \| (\d+(?:\.\d+)?) \|", table, re.MULTILINE
+    ):
+        rows[groups[group]] = {"closed_issues": int(closed), "median_days": median}
+    if len(rows) != len(groups):
+        raise ValueError("Incomplete closure table in results/summary.md")
+    return json.dumps(rows, sort_keys=True, separators=(",", ":")) + "\n"
 
 
 def build(db_path, results_dir=ROOT / "results"):
@@ -165,22 +186,26 @@ def main(argv=None):
         sys.exit(f"{args.db} not found; run `make load` first")
     data = build(args.db, args.results)
     text = render(data)
-    target = pathlib.Path(args.out) / FILENAME
-    manifest_target = pathlib.Path(args.out) / MANIFEST_FILENAME
-    manifest_text = render_manifest(text, data)
+    output = pathlib.Path(args.out)
+    exports = {
+        FILENAME: text,
+        MANIFEST_FILENAME: render_manifest(text, data),
+        OVERVIEW_FILENAME: render_overview(args.results),
+    }
     if args.check:
-        current = target.read_text(encoding="utf-8") if target.exists() else ""
-        current_manifest = manifest_target.read_text(encoding="utf-8") if manifest_target.exists() else ""
-        if current != text or current_manifest != manifest_text:
-            print(f"{target} is out of date; run `make site`", file=sys.stderr)
-            return 1
-        print(f"{target} and {manifest_target} are up to date ({len(text.encode())} + {len(manifest_text.encode())} bytes)")
+        for name, expected in exports.items():
+            target = output / name
+            current = target.read_text(encoding="utf-8") if target.exists() else ""
+            if current != expected:
+                print(f"{target} is out of date; run `make site`", file=sys.stderr)
+                return 1
+        print(f"Site exports in {output} are up to date")
         return 0
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(text, encoding="utf-8")
-    manifest_target.write_text(manifest_text, encoding="utf-8")
-    print(f"wrote {target} ({len(text.encode())} bytes)")
-    print(f"wrote {manifest_target} ({len(manifest_text.encode())} bytes)")
+    output.mkdir(parents=True, exist_ok=True)
+    for name, content in exports.items():
+        target = output / name
+        target.write_text(content, encoding="utf-8")
+        print(f"wrote {target} ({len(content.encode())} bytes)")
     return 0
 
 

@@ -233,12 +233,47 @@ class StaticServerTests(unittest.TestCase):
         self.assertEqual(records[0]['status'], 400)
         self.assertEqual(self.server.totals['requests_total'], before['requests_total'] + 1)
 
+    def test_warehouse_serves_public_issue_paths_and_retires_system(self):
+        entry = self.root / 'index.html'
+        entry.write_text('<!doctype html><head><title>Test</title></head>')
+        server = self.mod.make_server('127.0.0.1', 0, self.root, 'issue-warehouse')
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            for path, expected in [
+                ('/workbench', 200), ('/issue/AntennaPod/AntennaPod/7139', 200),
+                ('/export', 200), ('/sql', 200), ('/help', 200), ('/help/', 200),
+                ('/app/taxonomy', 200), ('/app/index.html', 200),
+                ('/issue/AntennaPod/AntennaPod/nope', 404), ('/system', 404),
+                ('/api/unknown', 404),
+            ]:
+                with self.subTest(path=path), contextlib.closing(http.client.HTTPConnection(*server.server_address)) as connection:
+                    connection.request('GET', path)
+                    response = connection.getresponse()
+                    self.assertEqual(response.status, expected)
+                    if expected == 200:
+                        self.assertIn(b'<title>Test</title>', response.read())
+            # A locally configured private API must not modify the public shell
+            # bytes that the service worker checks against the offline manifest.
+            original_persistence = server.persistence
+            server.persistence = Mock()
+            try:
+                with contextlib.closing(http.client.HTTPConnection(*server.server_address)) as connection:
+                    connection.request('GET', '/help')
+                    self.assertEqual(connection.getresponse().read(), entry.read_bytes())
+            finally:
+                server.persistence = original_persistence
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
     def test_all_app_readiness_checks_local_critical_assets(self):
         cases = {
             'hashwing': ['console/entry.js', 'console/site.css', 'console/assets/engine.wasm', 'console/precache.json'],
             'mavframe': ['js/app.js', 'mavframe.wasm', 'site.css'],
             'cuereport': ['index.html'],
-            'issue-warehouse': ['explorer.js', 'data/issues.json', 'data/manifest.json'],
+            'issue-warehouse': ['explorer.js', 'data/issues.json', 'data/manifest.json', 'data/overview.json'],
         }
         for app, critical in cases.items():
             with self.subTest(app=app), tempfile.TemporaryDirectory() as work:

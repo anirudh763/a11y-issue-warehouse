@@ -1,6 +1,5 @@
 // Explorer for docs/data/issues.json (written by `python3 -m warehouse.export_site`).
-// Screens are hash routes (#/explore, #/manifest, #/methods); the filter state lives in the
-// query string, so a view and its manifest can be shared and Back/Forward restore both.
+// Public paths identify screens; the query string preserves the selected records and result page.
 // Issue titles and labels are untrusted text from GitHub: they only ever reach the page
 // through textContent or attribute setters, never as HTML.
 'use strict';
@@ -8,7 +7,7 @@
   const $ = (id) => document.getElementById(id);
   const M = window.WarehouseModel;
   const nf = new Intl.NumberFormat('en-US');
-  const PAGE = 100;
+  const PAGE = 25;
   const MANIFEST_PREVIEW = 200;
   const SVG = 'http://www.w3.org/2000/svg';
   const APP = 'Issue Warehouse';
@@ -22,27 +21,21 @@
   const CATEGORIES = Object.entries(M.CATEGORY_NAMES);
   const SORTS = ['created', 'days', 'comments', 'repo', 'title', 'state'];
   const MULTI = ['app', 'category', 'state', 'year', 'label'];
+  const COHORT_ROUTES = new Set(['explore', 'issue', 'manifest', 'taxonomy']);
   const MAX_Q = 200;
-  const SCENARIOS = { focus: { q: 'focus', name: 'Focus keyword candidates' },
-    empty: { q: 'warehouse-demo-no-match-73a9c2', name: 'No matching records (edge case)' } };
   let queryNotice = '';
   const SORT_OPTIONS = new Set([...document.querySelectorAll('#sort option')].map((o) => o.value));
 
   const ROUTES = {
-    overview: {title: 'Overview', h1:'h-overview'},
-    reports: {title:'Reports', h1:'h-reports'},
-    settings: {title:'Settings', h1:'h-settings'},
+    overview: { title: 'Overview', h1: 'h-overview' },
+    explore: { title: 'Browse', h1: 'h-explore' },
+    issue: { title: 'Issue detail', h1: 'd-title' },
+    manifest: { title: 'Export', h1: 'h-manifest' },
     taxonomy: { title: 'Taxonomy', h1: 'h-taxonomy' },
-    system: { title: 'System', h1: 'h-system' },
-    explore: { title: 'Issues', h1: 'h-explore' },
     sql: { title: 'SQL', h1: 'h-sql' },
-    manifest: { title: 'Manifest', h1: 'h-manifest' },
-    methods: { title: 'Methods', h1: 'h-methods' },
+    methods: { title: 'Help', h1: 'h-methods' },
     notfound: { title: 'Page not found', h1: 'h-notfound' },
   };
-  // Links from the single-page version (before screens were routes) still land somewhere real.
-  const OLD_HASHES = { '': ['explore', null], '#': ['explore', null], '#explorer': ['explore', null],
-    '#results': ['explore', null], '#leakage': ['methods', 'leakage'], '#about': ['methods', 'about'] };
 
   let data = null;
   let dataHash = null;
@@ -50,17 +43,16 @@
   let facetDefs = [];
   let state = null;
   let view = [];
-  let shown = PAGE;
   let labelFind = '';
-  let detailIndex = -1;
-  let returnFocus = null;
+  let activeIssue = null;
   let route = null;
   let loadError = null;
-  let scenarioGeneration=0,earlySearchEdited=false,earlySortEdited=false;
+  let earlySearchEdited = false;
+  let earlySortEdited = false;
 
   // ---------- state <-> URL ----------
   function emptyState() {
-    return { sample: 'a11y', scenario: '', q: '', sort: 'created', dir: 'desc', issue: null,
+    return { sample: 'a11y', q: '', sort: 'created', dir: 'desc', page: 1,
       app: new Set(), category: new Set(), state: new Set(), year: new Set(), label: new Set() };
   }
 
@@ -78,8 +70,6 @@
     if ((p.get('q') || '').length > MAX_Q) queryNotice = 'Search exceeds 200 characters. It was shortened; review the search or reset the view.';
     s.q = (p.get('q') || '').slice(0, MAX_Q);
     if (p.has('sample') && !SAMPLE_OPTIONS.some(([k]) => k === sample)) queryNotice = 'Unknown sample. Showing the accessibility sample; choose a sample or reset the view.';
-    if (Object.hasOwn(SCENARIOS, p.get('scenario'))) s.scenario = p.get('scenario');
-    else if (p.has('scenario')) queryNotice = 'Unknown scenario. Choose a sample scenario and run it again.';
     for (const key of MULTI) {
       const ok = allowedValues(key);
       for (const v of p.getAll(key)) {
@@ -89,33 +79,31 @@
     }
     const [sort, dir] = (p.get('sort') || '').split(':');
     if (SORTS.includes(sort)) { s.sort = sort; s.dir = dir === 'asc' ? 'asc' : 'desc'; }
-    const issue = p.get('issue');
-    if (issue && issues.some((i) => i.key === issue)) s.issue = issue;
+    const page = Number(p.get('page'));
+    if (Number.isSafeInteger(page) && page > 0) s.page = page;
     return s;
   }
 
   function savedFilters(filters) {
     if(typeof filters!=='string'||filters.length>8192)throw Error('Saved filters exceed supported bounds.');
     const params=new URLSearchParams(filters.replace(/^\?/,''));if((params.get('q')||'').length>MAX_Q)throw Error('Saved search exceeds 200 characters. Import a shorter search; the original record was retained.');
-    return queryOf(readURL(params));
+    return queryOf(readURL(params), true, false);
   }
 
-  /** The query string for a state; `withView` adds sort and the open issue. */
-  function queryOf(s, withView = true) {
+  function queryOf(s, withView = true, withPage = true) {
     const p = new URLSearchParams();
     if (s.sample !== 'a11y') p.set('sample', s.sample);
     for (const key of MULTI) for (const v of [...s[key]].sort()) p.append(key, v);
     if (s.q) p.set('q', s.q);
-    if (s.scenario && SCENARIOS[s.scenario]?.q === s.q && s.sample === 'a11y' && !MULTI.some(k => s[k].size)) p.set('scenario', s.scenario);
     if (withView && (s.sort !== 'created' || s.dir !== 'desc')) p.set('sort', `${s.sort}:${s.dir}`);
-    if (withView && s.issue) p.set('issue', s.issue);
+    if (withView && withPage && s.page > 1) p.set('page', String(s.page));
     return p.toString();
   }
 
   function writeURL(push) {
-    const qs = queryOf(state);
-    window.dispatchEvent(new CustomEvent("launch-step", { detail: 0 }));
-    const url = location.pathname + (qs ? `?${qs}` : '') + location.hash;
+    if (!COHORT_ROUTES.has(route)) return;
+    const qs = queryOf(state, true, route === 'explore' || route === 'issue');
+    const url = location.pathname + (qs ? `?${qs}` : '');
     if (url === location.pathname + location.search + location.hash) return;
     history[push ? 'pushState' : 'replaceState'](null, '', url);
   }
@@ -336,20 +324,25 @@
 
   function renderResults(resetPage) {
     view = issues.filter((i) => matches(i, state)).sort(compare);
-    if (resetPage) shown = PAGE;
+    const pages = Math.max(1, Math.ceil(view.length / PAGE));
+    state.page = resetPage ? 1 : Math.min(state.page, pages);
+    const start = (state.page - 1) * PAGE;
+    const end = Math.min(start + PAGE, view.length);
     const count = $('count');
     count.dataset.count = String(view.length);
     count.replaceChildren(el('strong', { text: describeCount(view.length) }),
-      view.length > shown ? el('span', { class: 'muted', text: `, showing the first ${nf.format(shown)}` }) : '');
+      pages > 1 ? el('span', { class: 'muted', text: `, showing ${nf.format(start + 1)}–${nf.format(end)}` }) : '');
     const body = $('rows');
     body.replaceChildren();
     if (!view.length) {
       body.append(el('tr', { role: 'row' }, el('td', { role: 'cell', colspan: 7, class: 'empty' },
         'No issues match. ', el('button', { type: 'button', class: 'btn link', 'data-action': 'clear', text: 'Clear filters' }))));
     }
-    for (const issue of view.slice(0, shown)) body.append(row(issue));
-    $('more').hidden = view.length <= shown;
-    $('more').textContent = `Show ${nf.format(Math.min(PAGE, view.length - shown))} more`;
+    for (const issue of view.slice(start, end)) body.append(row(issue));
+    $('page-status').parentElement.hidden = pages <= 1;
+    $('page-status').textContent = `Page ${nf.format(state.page)} of ${nf.format(pages)}`;
+    $('page-prev').disabled = state.page <= 1;
+    $('page-next').disabled = state.page >= pages;
     for (const th of document.querySelectorAll('#table th[data-key]')) {
       const on = th.dataset.key === state.sort;
       if (on) th.setAttribute('aria-sort', state.dir === 'asc' ? 'ascending' : 'descending');
@@ -388,14 +381,20 @@
 
   function row(issue) {
     const [, name] = issue.repo.split('/');
+    const basis = [];
+    if (issue.sample === 'comparison') basis.push('Comparison');
+    if (issue.sources & 1) basis.push('Label match');
+    if (issue.wordBits) basis.push('Keyword match');
+    if (!basis.length) basis.push('Unmatched keyword hit');
     return el('tr', { role: 'row' },
       cell({ class: 'c-title' },
-        el('span', { class: 'c-ref' }, el('span', { class: 'num-ref', text: `#${issue.number}` }),
-          el('a', { class: 'gh-link', href: issue.url, rel: 'noopener noreferrer', text: 'GitHub' },
-            el('span', { class: 'sr-only', text: ` issue ${issue.repo} #${issue.number}` }))),
-        el('button', { type: 'button', class: 'title-btn', 'data-idx': String(issue.idx) }, el('span', null, highlightedTitle(issue.title))),
-        issue.labels.length ? el('span', { class: 'c-labels' }, ...issue.labels.slice(0, 3).map((l) => el('span', { class: 'label', text: l })),
-          issue.labels.length > 3 ? el('span', { class: 'muted small', text: `+${issue.labels.length - 3}` }) : null) : null),
+        el('div', { class: 'c-title-content' },
+          el('a', {
+            class: 'gh-link num-ref', href: issue.url, rel: 'noopener noreferrer',
+            text: `#${issue.number}`, 'aria-label': `GitHub issue ${issue.repo} #${issue.number}`,
+          }),
+          el('a', { class: 'title-btn', href: issueURL(issue), 'data-route': 'issue', 'data-idx': String(issue.idx) },
+            el('span', null, highlightedTitle(issue.title))))),
       cell({ class: 'c-app' }, el('span', { title: issue.repo, text: name })),
       cell({ class: `c-state ${issue.state}` }, stateIcon(issue.state), el('span', { text: issue.state === 'open' ? 'Open' : 'Closed' })),
       cell({ class: 'c-date' }, key('Opened'), el('time', { datetime: issue.created, text: day(issue.created) })),
@@ -403,7 +402,7 @@
         ? el('span', null, el('span', { 'aria-hidden': 'true', class: 'muted', text: '–' }), el('span', { class: 'sr-only', text: 'not closed' }))
         : el('span', { text: nf.format(Math.round(issue.days)) })),
       cell({ class: 'num' }, key('Comments'), el('span', { text: nf.format(issue.comments) })),
-      cell({ class: 'c-evidence' }, key('Inclusion basis'), ...M.evidence(issue, data).map((t) => el('span', { class: 'ev', text: t }))));
+      cell({ class: 'c-evidence' }, key('Inclusion basis'), ...basis.map(text => el('span', { class: 'ev', text }))));
   }
 
   function renderChips() {
@@ -433,57 +432,37 @@
     renderChips();
     renderResults(resetPage);
     if (route === 'taxonomy') renderTaxonomy();
-    syncDirectLinks();
-    renderScenario();
-    if (route === 'manifest' || route === 'reports') renderManifest(); // built only when its screen is shown
+    syncCohortLinks();
+    const notice = $('query-status');
+    notice.hidden = !queryNotice;
+    notice.textContent = queryNotice;
+    if (route === 'manifest') renderManifest();
     if ($('q') !== document.activeElement) $('q').value = state.q;
     window.dispatchEvent(new Event('warehouse-change'));
   }
 
-  function renderScenario() {
-    const trusted = window.WarehouseSQL.isVerified();
-    $('run-scenario').disabled = !trusted;
-    $('reset-scenario').disabled = false;
-    const preset = SCENARIOS[$('scenario').value];
-    const selected = emptyState(); selected.q = preset.q;
-    const preview = issues.filter(issue => matches(issue, selected));
-    $('scenario-preview').textContent = `${preset.name}: ${nf.format(preview.length)} public records` + (preview.length ? `; example: ${preview[0].title}` : '. Try this to inspect empty-result recovery.');
-    if (trusted && $('scenario-status').textContent.startsWith('Snapshot verification failed.')) $('scenario-status').textContent = '';
-    if (!trusted) $('scenario-status').textContent = 'Snapshot verification failed. Recheck the snapshot in SQL before running scenarios or exporting.';
-    if (state.scenario && !queryOf(state).includes('scenario=')) { state.scenario = ''; $('scenario-status').textContent = ''; }
-    if (trusted && state.scenario) {
-      $('scenario-status').textContent = `${SCENARIOS[state.scenario].name}: ${nf.format(view.length)} matching records. ${view.length ? 'Inspect the results or export the selection.' : 'No matches is the expected edge case. Reset the view or try the focus scenario.'}`;
+  function withQuery(path, query) {
+    return query ? `${path}?${query}` : path;
+  }
+
+  function issueURL(issue, page = state.page) {
+    return withQuery(window.WarehousePages.issuePath(issue.key), queryOf({ ...state, page }));
+  }
+
+  function syncCohortLinks() {
+    for (const a of document.querySelectorAll('a[data-cohort]')) {
+      a.href = withQuery(a.pathname, queryOf(state, true, a.dataset.route === 'explore'));
     }
-    const notice = $('query-status'); notice.hidden = !queryNotice; notice.textContent = queryNotice;
-    const filters = $('quick-filters');
-    if (!filters.childElementCount) for (const [key, name] of CATEGORIES) filters.append(el('button', { type: 'button', class: 'btn', 'data-category': key, text: name }));
-    for (const button of filters.children) button.setAttribute('aria-pressed', String(state.category.has(button.dataset.category)));
-    $('export-scope').textContent = `All ${nf.format(view.length)} filtered records; not only the first ${PAGE}.`;
-    for (const id of ['quick-csv', 'quick-json']) $(id).disabled = !trusted || !view.length;
-  }
-
-  function resetView() {
-    cancelPendingSearch(); state = emptyState(); queryNotice = ''; $('q').value = ''; $('scenario').value = 'focus';
-    $('scenario-status').textContent = 'View reset to the full accessibility sample.';
-    $('download-status').textContent = ''; writeURL(true); render();
-  }
-
-  function syncDirectLinks() {
-    if (location.hash) return;
-    for (const a of document.querySelectorAll('[data-direct-path]')) a.href = window.WarehousePages.href(a.dataset.directPath + location.search);
-    for (const a of document.querySelectorAll('.nav a[data-route=explore]')) a.href = '/' + location.search;
-    for (const a of document.querySelectorAll('.nav a[data-route=manifest]')) a.href = window.WarehousePages.href('/export' + location.search);
-    $('to-manifest').href = window.WarehousePages.href('/export' + location.search);
   }
 
   function taxonomyURL(key, value) {
-    const params = new URLSearchParams(location.search); params.delete('issue'); params.delete(key); params.append(key, value);
-    return location.hash ? location.pathname + '?' + params + '#/explore' : '/?' + params;
+    const params = new URLSearchParams(queryOf(state, true, false));
+    params.set(key, value);
+    return withQuery('/workbench', params.toString());
   }
 
   function renderTaxonomy() {
     $('taxonomy-sample').value = state.sample;
-    $('taxonomy-filter').href = location.hash ? location.pathname + location.search + '#/explore' : '/' + location.search;
     $('taxonomy-basis').replaceChildren(); $('taxonomy-labels').replaceChildren(); $('taxonomy-bars').replaceChildren();
     if (!window.WarehouseSQL.isVerified()) { $('taxonomy-status').textContent = 'Snapshot verification failed. Recheck the snapshot in SQL.'; return; }
     $('taxonomy-status').textContent = nf.format(view.length) + ' issues · ' + M.describeFilter(state);
@@ -492,46 +471,25 @@
       const fill = el('span', { class: 'taxonomy-fill' });
       fill.style.setProperty('--share', `${view.length ? count / view.length * 100 : 0}%`);
       $('taxonomy-bars').append(el('div', { class: 'taxonomy-bar', 'data-category': key, 'data-count': count }, el('span', { text: name }), el('strong', { text: nf.format(count) }), el('span', { class: 'taxonomy-track' }, fill)));
-      $('taxonomy-basis').append(el('tr', { 'data-category': key, 'data-count': count }, el('th', { scope: 'row' }, el('a', { href: taxonomyURL('category', key), text: name })), el('td', { text: nf.format(count) })));
+      $('taxonomy-basis').append(el('tr', { 'data-category': key, 'data-count': count }, el('th', { scope: 'row' }, el('a', { href: taxonomyURL('category', key), 'data-route': 'explore', text: name })), el('td', { text: nf.format(count) })));
     }
     const labels = new Map();
     for (const issue of view) for (const label of issue.labels) labels.set(label, (labels.get(label) || 0) + 1);
     for (const [label, count] of [...labels].sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]))) {
-      $('taxonomy-labels').append(el('tr', null, el('th', { scope: 'row' }, el('a', { href: taxonomyURL('label', label), text: label })), el('td', { text: nf.format(count) })));
+      $('taxonomy-labels').append(el('tr', null, el('th', { scope: 'row' }, el('a', { href: taxonomyURL('label', label), 'data-route': 'explore', text: label })), el('td', { text: nf.format(count) })));
     }
     if (!labels.size) $('taxonomy-labels').append(el('tr', null, el('td', { colspan: 2, text: 'No labels in the selected set.' })));
   }
-  $('taxonomy-sample').addEventListener('change', () => { state.sample = $('taxonomy-sample').value; state.issue = null; writeURL(true); render(); });
-  window.addEventListener('warehouse-trust', () => { if (data && state && !loadError) { renderScenario(); if (route === 'manifest') renderManifest(); if (route === 'taxonomy') renderTaxonomy(); } });
-
-  async function refreshSystem() {
-    const button = $('system-refresh'), status = $('system-status'), box = $('system-data');
-    if (button.disabled) return;
-    button.disabled = true; status.textContent = 'Loading system status…'; box.replaceChildren(); $('system-metrics').textContent = '';
-    const outcomes = await Promise.all([['Liveness','/healthz'],['Readiness','/readyz'],['Server','/api/system'],['Metrics','/metrics']].map(async ([name,url]) => {
-      try {
-        const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
-        if (!response.ok) throw Error('HTTP ' + response.status);
-        const type = response.headers.get('content-type') || '';
-        if (name === 'Metrics') {
-          if (!type.includes('text/plain')) throw Error('Metrics unavailable');
-          $('system-metrics').textContent = await response.text(); box.append(el('p', { text: 'Metrics: received' }));
-        } else {
-          if (!type.includes('application/json')) throw Error('Server endpoint unavailable');
-          const data = await response.json(), section = el('section', { class: 'box pad' }, el('h2', { text: name })), fields = el('dl', { class: 'system-fields' });
-          for (const [key, value] of Object.entries(data).flatMap(([key,value]) => value && typeof value === 'object' && !Array.isArray(value) ? Object.entries(value).map(([child,item]) => [key + ' ' + child,item]) : [[key,value]])) {
-            if (!['string','number','boolean'].includes(typeof value)) continue;
-            fields.append(el('dt', { text: key.replaceAll('_',' ') }), el('dd', { text: String(value) }));
-          }
-          section.append(fields); box.append(section);
-        }
-        return true;
-      } catch(error) { box.append(el('p', { class: 'note', text: name + ': ' + error.message + '. Retry with Refresh.' })); return false; }
-    }));
-    status.textContent = outcomes.every(Boolean) ? 'Updated ' + new Date().toLocaleTimeString() : 'Some system endpoints are unavailable.';
-    button.disabled = false;
-  }
-  $('system-refresh').addEventListener('click', refreshSystem);
+  $('taxonomy-sample').addEventListener('change', () => {
+    state.sample = $('taxonomy-sample').value;
+    render();
+    writeURL(true);
+  });
+  window.addEventListener('warehouse-trust', () => {
+    if (!data || !state || loadError) return;
+    if (route === 'manifest') renderManifest();
+    if (route === 'taxonomy') renderTaxonomy();
+  });
 
   // ---------- sample manifest ----------
   function currentManifest() {
@@ -550,13 +508,13 @@
       ? `${nf.format(list.length)} issues ready to download.`
       : 'No matching issues. Change filters.';
     const trusted = window.WarehouseSQL.isVerified();
-    for (const id of ['dl-csv', 'dl-json']) $(id).disabled = !list.length || !trusted;
+    $('download-export').disabled = !list.length || !trusted;
     if (!trusted) $('manifest-status').textContent = 'Snapshot verification failed. Recheck the snapshot in SQL before exporting.';
     const body = $('manifest-rows');
     body.replaceChildren();
     if (!list.length) {
       body.append(el('tr', null, el('td', { colspan: 4, class: 'empty' }, 'No issues match the current filters. ',
-        el('a', { href: '#/explore', text: 'Change filters' }))));
+        el('a', { href: $('d-back').href, 'data-route': 'explore', text: 'Change filters' }))));
     }
     for (const i of list.slice(0, MANIFEST_PREVIEW)) {
       body.append(el('tr', null,
@@ -570,7 +528,7 @@
   }
 
   function download(kind) {
-    const status = route === 'manifest' ? $('manifest-status') : $('download-status');
+    const status = $('manifest-status');
     try {
       if (!window.WarehouseSQL.isVerified()) throw Error('Snapshot verification failed. Recheck the snapshot in SQL before exporting.');
       if (!view.length) throw Error('No matching records to export. Reset the view or change filters.');
@@ -587,14 +545,18 @@
     }
   }
 
-  // ---------- detail dialog ----------
-  // Opening, stepping and closing the drawer all replace the history entry, so Back always
-  // leaves the current filtered view rather than stepping through drawer states.
-  function openDetail(idx, from = null) {
-    const issue = issues[idx];
-    if (!issue) return;
-    const dlg = $('detail');
-    detailIndex = view.indexOf(issue);
+  // ---------- issue detail ----------
+  function renderDetail(key) {
+    const issue = issues.find(row => row.key === key);
+    $('d-loading').hidden = Boolean(issue);
+    $('d-loading').textContent = 'This issue is not in the published snapshot.';
+    $('d-record').hidden = !issue;
+    if (!issue) {
+      $('d-title').textContent = 'Issue not found';
+      $('d-ref').textContent = '';
+      return;
+    }
+    const detailIndex = view.indexOf(issue);
     $('d-ref').textContent = `${issue.repo} #${issue.number}`;
     $('d-title').textContent = issue.title;
     const facts = $('d-facts');
@@ -621,31 +583,18 @@
     }
     const link = $('d-link');
     link.href = issue.url;
-    let handoff=document.getElementById('d-cuereport');if(!handoff){handoff=el('a',{id:'d-cuereport',class:'btn',text:'Review source in CueReport'});link.parentNode.append(handoff);}
-    handoff.href='https://anirudh763.github.io/talkback-triage-pilot/#/check?source='+encodeURIComponent(issue.url);
-    handoff.title='Pass only this public source URL. Import remains explicit; no issue body is transferred.';
     link.textContent = `Open #${issue.number} on GitHub`;
-    $('d-prev').disabled = detailIndex <= 0;
-    $('d-next').disabled = detailIndex < 0 || detailIndex >= view.length - 1;
-    state.issue = issue.key;
-    writeURL(false);
-    if (!dlg.open) {
-      returnFocus = document.activeElement;
-      $('d-live').textContent = '';
-      dlg.showModal();
+    const adjacent = [
+      ['d-prev', detailIndex > 0 ? view[detailIndex - 1] : null],
+      ['d-next', detailIndex < 0 ? null : view[detailIndex + 1]],
+    ];
+    for (const [id, target] of adjacent) {
+      const button = $(id);
+      button.hidden = !target;
+      if (target) button.href = issueURL(target, Math.floor(view.indexOf(target) / PAGE) + 1);
+      else button.removeAttribute('href');
     }
-    if (from) {
-      const other = from === $('d-prev') ? $('d-next') : $('d-prev');
-      (!from.disabled ? from : !other.disabled ? other : $('d-close')).focus();
-      $('d-live').textContent = `Issue ${nf.format(detailIndex + 1)} of ${nf.format(view.length)}: ${issue.title}`;
-    } else {
-      $('d-close').focus();
-    }
-  }
-
-  function closeDetail() {
-    const dlg = $('detail');
-    if (dlg.open){if(state){state.issue=null;writeURL(false);}dlg.close();}
+    $('d-live').textContent = detailIndex < 0 ? '' : `Issue ${nf.format(detailIndex + 1)} of ${nf.format(view.length)}: ${issue.title}`;
   }
 
   // ---------- chart ----------
@@ -733,93 +682,92 @@
   }
 
   // ---------- routing ----------
-  /** [route, section] for the current hash; old single-page anchors map to their screen. */
-  function parseRoute() {
-    if(!location.hash&&window.WarehousePages.prefixMode&&location.pathname===window.WarehousePages.basePath)return ['overview',null,false];
-    if(location.hash==='#/workbench')return ['explore',null,false];
-    if (!location.hash && location.pathname==='/' && location.search)return ['explore',null,false];
-    if (!location.hash) { const direct = ({ "/": "overview", "/overview": "overview", "/workbench": "explore", "/reports": "reports", "/settings": "settings", "/taxonomy": "taxonomy", "/export": "manifest", "/system": "system" })[location.pathname]; if (direct) return [direct, null, false]; }
-    const h = location.hash.replace(/^#\/app(?=\/|$)/, "#").replace(/^#$/, "#/explore");
-    if (h in OLD_HASHES) return [...OLD_HASHES[h], true];
-    const m = /^#\/([a-z]+)\/?$/.exec(h);
-    if (m && m[1] in ROUTES && m[1] !== 'notfound') return [m[1], null, false];
-    return ['notfound', null, false];
+  function focusHelp(section) {
+    const target = $(section);
+    const heading = target.querySelector('h2');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    target.scrollIntoView();
   }
 
-  function showRoute(focus) {
-    if (window.ProductSurface.route()) { window.WarehousePages.legacy();closeDetail(); route = null; return; }
-    const [next, section, legacy] = parseRoute();
-    if (legacy) history.replaceState(null, '', `${location.pathname}${location.search}#/${next}`);
-    const changed = next !== route;if(changed)scenarioGeneration++;
+  function showRoute(destination, focus) {
+    const { screen: next, issue, section } = destination;
+    const previous = route;
+    const previousIssue = activeIssue;
     route = next;
-    for (const s of document.querySelectorAll('main section[data-screen]')) s.hidden = s.dataset.screen !== next;
-    window.WarehousePages.show(next);
-    const direct = window.WarehousePages.isCanonicalRoute();
-    document.documentElement.dataset.directRoute = direct ? next : '';
-    const info = { ...ROUTES[next], title: direct && next === 'explore' ? 'Workbench' : direct && next === 'manifest' ? 'Export' : ROUTES[next].title };
-    $('h-explore').textContent = direct && next === 'explore' ? 'Workbench' : 'Issues';
-    $('h-manifest').textContent = direct && next === 'manifest' ? 'Export' : 'Manifest';
-    for (const a of document.querySelectorAll('.nav a[data-route=explore]')) a.href = direct ? '/' + location.search : '#/explore';
-    for (const a of document.querySelectorAll('.nav a[data-route=manifest]')) { a.href = direct ? window.WarehousePages.href('/export' + location.search) : '#/manifest'; a.textContent = direct ? 'Export' : 'Manifest'; }
-    $('to-manifest').href = direct ? window.WarehousePages.href('/export' + location.search) : '#/manifest';
-    $('to-manifest').textContent = direct ? 'Export' : 'Manifest';
-    for (const a of document.querySelectorAll('[data-direct-path]')) a.href = window.WarehousePages.href(a.dataset.directPath + location.search);
-    document.title = `${info.title} – ${APP}`;
-    $('crumb-current').textContent = info.title;
-    for (const a of document.querySelectorAll('.nav a[data-route]')) {
-      if (a.dataset.route === next) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
+    activeIssue = issue;
+    for (const screen of document.querySelectorAll('main > [data-screen]')) screen.hidden = screen.dataset.screen !== next;
+    const { title, h1 } = ROUTES[next];
+    $('crumb-current').textContent = title;
+    document.documentElement.dataset.route = next;
+    for (const link of document.querySelectorAll('.nav a[data-route]')) {
+      if (link.dataset.route === next) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
     }
-    if(data&&!loadError)renderScenario();
-    if (next !== 'explore') closeDetail();
-    if (['manifest','reports'].includes(next) && data && !loadError) renderManifest();
-    if (next === 'explore' && data && !loadError) updateScrollHint();
-    if (next === 'methods' && data) drawChart();
-    if (next === 'taxonomy' && data && !loadError) renderTaxonomy();
-    if (next === 'system' || next === 'settings') refreshSystem();
+    if (data && state && !loadError) {
+      if (next === 'issue') renderDetail(issue);
+      if (next === 'manifest') {
+        if (previous !== next) $('export-preview').open = false;
+        renderManifest();
+      }
+      if (next === 'explore') updateScrollHint();
+      if (next === 'taxonomy') renderTaxonomy();
+    }
+    document.title = `${next === 'issue' ? $(h1).textContent : title} – ${APP}`;
+    if (next === 'methods' && data && !loadError) drawChart();
     if (section) {
-      $(section).scrollIntoView();
-      if (focus || changed) $(info.h1).focus({ preventScroll: true });
-    } else if (changed && focus) {
-      window.scrollTo(0, 0);
-      $(info.h1).focus({ preventScroll: true });
+      focusHelp(section);
+      return;
     }
-  }
-
-  // Back/Forward and hash links: re-read the filters and the screen from the address.
-  function syncFromURL() {
-    if (data && !loadError) {
-      const next = readURL();
-      if (queryOf(next) !== queryOf(state)) {
-        cancelPendingSearch();
-        state = next;
-        $('scenario').value = state.scenario || 'focus';
-        $('scenario-status').textContent = '';
-        $('q').value = state.q; // Back/Forward must show the restored query even if the box has focus
-        render();
+    if (!focus || (next === previous && issue === previousIssue)) return;
+    if (next === 'explore' && previousIssue) {
+      const opener = [...$('rows').querySelectorAll('a[data-idx]')]
+        .find(link => issues[Number(link.dataset.idx)]?.key === previousIssue);
+      if (opener) {
+        opener.focus();
+        return;
       }
     }
-    showRoute(true);
-    if (data && !loadError && route === 'explore') syncDetail();
+    window.scrollTo(0, 0);
+    $(h1).focus({ preventScroll: true });
+  }
+
+  function syncFromURL(forceFocus = false) {
+    cancelPendingSearch();
+    const destination = window.WarehousePages.parse();
+    let paging = false;
+    if (data && state && !loadError && COHORT_ROUTES.has(destination.screen)) {
+      const previousNotice = queryNotice;
+      const next = readURL();
+      const retainsCohort = queryOf(next, true, false) === queryOf(state, true, false);
+      if (retainsCohort && ['manifest', 'taxonomy'].includes(destination.screen)) next.page = state.page;
+      if (queryOf(next) !== queryOf(state) || previousNotice !== queryNotice) {
+        paging = retainsCohort && destination.screen === 'explore' && route === 'explore' && next.page !== state.page;
+        state = next;
+        $('q').value = state.q;
+        render(false);
+      }
+    }
+    showRoute(destination, true);
+    if (state && !loadError) writeURL(false);
+    if (paging && (document.activeElement === document.body || document.activeElement.disabled)) {
+      $('rows').querySelector('.title-btn')?.focus();
+    }
+    if (forceFocus === true && !destination.section
+      && !document.activeElement.closest('main > [data-screen]:not([hidden])')) {
+      $(ROUTES[route].h1).focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
   }
 
   // ---------- menu sheet and theme ----------
   function wireShell() {
-    document.addEventListener('keydown', e => {
-      if (e.key !== 'Escape') return;
-      const detail=e.target.closest?.('.research-tools[open],.local-work[open]');
-      if (!detail) return;
-      e.preventDefault();e.stopPropagation();
-      detail.open=false;detail.querySelector('summary')?.focus();
-    },true);
-
     const sheet = $('menu-sheet');
     let navigating = false;
     $('menu-btn').addEventListener('click', () => { navigating = false; sheet.showModal(); });
     $('menu-close').addEventListener('click', () => sheet.close());
     sheet.addEventListener('click', (e) => {
-      if (e.target === sheet) { sheet.close(); return; }
-      if (e.target.closest('a[data-route],a[data-research-route],a[data-canonical]')) { navigating = true; sheet.close(); }
+      if (e.target === sheet) sheet.close();
     });
     // Native modal dialogs let Tab leave for the browser toolbar; wrap it inside the sheet.
     sheet.addEventListener('keydown', (e) => {
@@ -848,67 +796,43 @@
       });
     }
     paint();
-    // Choosing the screen you are already on moves focus to its heading instead of doing nothing.
-    for (const a of document.querySelectorAll('.nav a[data-route], .crumbs a')) {
-      a.addEventListener('click', (e) => {
-        if (`#/${route}` !== a.getAttribute('href')) return;
-        e.preventDefault();
-        if (sheet.open) { navigating = true; sheet.close(); }
-        window.scrollTo(0, 0);
-        $(ROUTES[route].h1).focus({ preventScroll: true });
-      });
-    }
-    // The skip link and the in-page contents links move focus without changing the route.
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest('a[data-route][href]');
+      if (!link || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      if (sheet.open) {
+        navigating = true;
+        sheet.close();
+      }
+      if (timer !== null) writeURL(false);
+      cancelPendingSearch();
+      window.WarehousePages.navigate(link.pathname + link.search);
+    });
     $('skip').addEventListener('click', (e) => {
       e.preventDefault();
-      $(ROUTES[route || 'explore'].h1).focus();
+      $(ROUTES[route || 'overview'].h1).focus();
     });
     document.querySelector('.toc').addEventListener('click', (e) => {
-      const a = e.target.closest('a[data-section]');
-      if (!a) return;
+      const link = e.target.closest('a[data-section]');
+      if (!link || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      const target = $(a.getAttribute('href').slice(1));
-      const h = target.querySelector('h2');
-      h.tabIndex = -1;
-      h.focus();
-      target.scrollIntoView();
+      focusHelp(link.hash.slice(1));
     });
-    window.addEventListener('warehouse-navigate', syncFromURL);
+    window.addEventListener('warehouse-navigate', () => syncFromURL(true));
     window.addEventListener('hashchange', syncFromURL);
     window.addEventListener('popstate', syncFromURL);
   }
 
   // ---------- events ----------
   let timer = null;
-  const cancelPendingSearch = () => { scenarioGeneration++;clearTimeout(timer); timer = null; };
+  const cancelPendingSearch = () => { clearTimeout(timer); timer = null; };
 
   function wire() {
     // The query is committed to state and the results re-rendered at once, so a title clicked
     // right after typing belongs to the new results; only the URL write is debounced. Anything
     // that reads the URL (Copy link) flushes it first with writeURL(false).
-    $('scenario').addEventListener('change', () => { scenarioGeneration++; state.scenario = ''; $('scenario-status').textContent = ''; writeURL(false); renderScenario(); });
-    $('run-scenario').addEventListener('click', async () => {
-      const id = $('scenario').value,ticket=++scenarioGeneration,selection=queryOf(state);
-      if (!Object.hasOwn(SCENARIOS, id)) return;
-      $('run-scenario').disabled = true; $('scenario-status').textContent = 'Searching the public snapshot…';
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      if(ticket!==scenarioGeneration||id!==$('scenario').value||selection!==queryOf(state))return;
-      cancelPendingSearch(); state = emptyState(); state.q = SCENARIOS[id].q; state.scenario = id; queryNotice = '';
-      $('q').value = state.q; writeURL(true); render();
-    });
-    $('reset-scenario').addEventListener('click', resetView);
-    $('dismiss-guide').addEventListener('click', () => { $('workflow-guide').open = false; $('workflow-guide').querySelector('summary').focus(); });
-    $('quick-filters').addEventListener('click', event => {
-      const button = event.target.closest('button[data-category]'); if (!button) return;
-      const key = button.dataset.category;
-      if (state.category.has(key)) state.category.delete(key); else state.category.add(key);
-      state.scenario = ''; $('scenario-status').textContent = ''; writeURL(true); render();
-    });
-    $('quick-csv').addEventListener('click', () => download('csv'));
-    $('quick-json').addEventListener('click', () => download('json'));
-    $('q').addEventListener('input', (e) => {scenarioGeneration++;
+    $('q').addEventListener('input', (e) => {
       queryNotice = e.target.value.length > MAX_Q ? 'Search exceeds 200 characters. Use a shorter search.' : '';
-      state.scenario = ''; $('scenario-status').textContent = '';
       state.q = e.target.value.slice(0, MAX_Q);
       render();
       clearTimeout(timer);
@@ -923,8 +847,8 @@
       if (t.dataset.facet === 'sample') state.sample = t.value;
       else if (t.checked) state[t.dataset.facet].add(t.value);
       else state[t.dataset.facet].delete(t.value);
-      writeURL(true);
       render();
+      writeURL(true);
     });
     $('facet-list').addEventListener('input', (e) => {
       if (e.target.id !== 'label-find') return;
@@ -936,8 +860,8 @@
       if (!b) return;
       const y = b.dataset.year;
       if (state.year.has(y)) state.year.delete(y); else state.year.add(y);
-      writeURL(true);
       render();
+      writeURL(true);
     });
     $('chips').addEventListener('click', (e) => {
       const b = e.target.closest('button.chip');
@@ -946,40 +870,43 @@
       const nextKey = next ? [next.firstChild.dataset.key, next.firstChild.dataset.value] : null;
       if (b.dataset.key === 'q') { cancelPendingSearch(); state.q = ''; $('q').value = ''; }
       else state[b.dataset.key].delete(b.dataset.value);
-      writeURL(true);
       render();
+      writeURL(true);
       const target = nextKey && document.querySelector(`#chips button[data-key="${CSS.escape(nextKey[0])}"][data-value="${CSS.escape(nextKey[1])}"]`);
       (target || $('q')).focus();
     });
     const clearAll = () => {
-      state.scenario = ''; queryNotice = ''; $('scenario-status').textContent = '';
+      queryNotice = '';
       cancelPendingSearch();
       for (const k of MULTI) state[k].clear();
       state.q = '';
       $('q').value = ''; // render() leaves a focused box alone, so reset it here
-      writeURL(true);
       render();
+      writeURL(true);
       $('q').focus();
     };
     $('clear').addEventListener('click', clearAll);
     $('rows').addEventListener('click', (e) => {
-      const b = e.target.closest('button');
-      if (!b) return;
-      if (b.dataset.action === 'clear') clearAll();
-      else if (b.dataset.idx) openDetail(Number(b.dataset.idx));
+      if (e.target.closest('button[data-action="clear"]')) clearAll();
     });
-    $('more').addEventListener('click', () => {
-      const first = shown;
-      shown += PAGE;
+    function turnPage(step) {
+      if (timer !== null) writeURL(false);
+      cancelPendingSearch();
+      state.page += step;
       renderResults(false);
-      const btn = $('rows').children[first] && $('rows').children[first].querySelector('button');
-      if (btn) btn.focus();
-    });
+      syncCohortLinks();
+      writeURL(true);
+      const start = $('rows').querySelector('.title-btn');
+      start?.focus();
+    }
+    $('page-prev').addEventListener('click', () => turnPage(-1));
+    $('page-next').addEventListener('click', () => turnPage(1));
     $('sort').addEventListener('change', (e) => {
       const [s, d] = e.target.value.split(':');
       state.sort = s; state.dir = d;
-      writeURL(true);
       renderResults(true);
+      syncCohortLinks();
+      writeURL(true);
     });
     document.querySelector('#table thead').addEventListener('click', (e) => {
       const th = e.target.closest('th[data-key]');
@@ -987,21 +914,9 @@
       const k = th.dataset.key;
       if (state.sort === k) state.dir = state.dir === 'asc' ? 'desc' : 'asc';
       else { state.sort = k; state.dir = k === 'title' || k === 'repo' ? 'asc' : 'desc'; }
-      writeURL(true);
       renderResults(true);
-    });
-    $('d-close').addEventListener('click', closeDetail);
-    $('d-prev').addEventListener('click', () => { if (detailIndex > 0) openDetail(view[detailIndex - 1].idx, $('d-prev')); });
-    $('d-next').addEventListener('click', () => { if (detailIndex < view.length - 1) openDetail(view[detailIndex + 1].idx, $('d-next')); });
-    $('detail').addEventListener('click', (e) => { if (e.target === $('detail')) closeDetail(); });
-    $('detail').addEventListener('cancel',event=>{event.preventDefault();closeDetail();});
-    $('detail').addEventListener('close', () => {
-      if($('detail').open)return;
-      state.issue = null;
-      writeURL(false);
-      if (returnFocus && document.contains(returnFocus) && !returnFocus.closest('[hidden]')) returnFocus.focus();
-      else if (route === 'explore') $('results').focus();
-      returnFocus = null;
+      syncCohortLinks();
+      writeURL(true);
     });
     $('copy-link').addEventListener('click', async () => {
       const status = $('copy-status');
@@ -1014,8 +929,7 @@
       }
       setTimeout(() => { status.textContent = ''; }, 4000);
     });
-    $('dl-csv').addEventListener('click', () => download('csv'));
-    $('dl-json').addEventListener('click', () => download('json'));
+    $('download-export').addEventListener('click', () => download($('export-format').value));
     if ('ResizeObserver' in window) {
       let last = 0;
       new ResizeObserver(() => {
@@ -1024,13 +938,6 @@
       }).observe($('chart'));
       new ResizeObserver(() => { if (route === 'explore') updateScrollHint(); }).observe(document.querySelector('#results .table-wrap'));
     }
-    if (window.matchMedia('(max-width: 899px)').matches) $('facets').open = false;
-  }
-
-  function syncDetail() {
-    const issue = state.issue && issues.find((i) => i.key === state.issue);
-    if (issue) openDetail(issue.idx);
-    else closeDetail();
   }
 
   // A failed or malformed data file leaves a visible, announced message on every screen,
@@ -1042,13 +949,12 @@
   }
   function showLoadError(reason) {
     loadError = reason;
-    const msg = `Could not load the issue data (data/issues.json: ${reason}). ` +
-      'Reload the page; if you opened index.html from disk, serve the docs/ folder over HTTP instead, for example with python3 -m http.server -d docs.';
-    $('scenario-status').textContent = 'The public snapshot could not be loaded. Reconnect and retry.';
-    $('scenario-preview').textContent = 'Sample preview unavailable.';
+    const msg = `Could not load data/issues.json (${reason}). Retry loading the snapshot.`;
     showSnapshotRecovery('The public snapshot could not be loaded. Reconnect and retry. Current work is retained.');
-    $('overview-status').textContent='Public snapshot unavailable.';
-    $('overview-search').disabled=true;
+    $('d-loading').textContent = 'Issue data unavailable. Retry loading the snapshot.';
+    $('d-loading').hidden = false;
+    $('d-record').hidden = true;
+    $('page-status').parentElement.hidden = true;
     for (const id of ['count', 'manifest-status']) {
       const node = $(id);
       node.classList.add('load-error');
@@ -1063,7 +969,7 @@
     $('chart').replaceChildren(el('p', { class: 'muted', text: 'Chart unavailable: the data file did not load.' }));
     for (const id of ['summary-candidates', 'summary-apps', 'summary-all', 'manifest-count', 'manifest-apps', 'manifest-filter', 'manifest-hash']) $(id).textContent = 'unavailable';
     bind('collected-full', 'unavailable');
-    for (const id of ['q', 'sort', 'copy-link', 'dl-csv', 'dl-json']) $(id).disabled = true;
+    for (const id of ['q', 'sort', 'copy-link', 'download-export']) $(id).disabled = true;
     for (const id of ['sql-run', 'split-run']) $(id).disabled = true;
     $('sql-status').textContent = 'SQL is disabled because the issue snapshot could not be loaded.';
     document.documentElement.dataset.ready = 'error';
@@ -1102,9 +1008,9 @@
   async function start(retry=false,opener=null) {
     if(loadingSnapshot)return;loadingSnapshot=true;const requestedFocus=opener&&document.activeElement===opener;if(opener)opener.disabled=true;$('snapshot-error')?.setAttribute('aria-busy','true');
     if(!shellWired){wireShell();shellWired=true;}
-    showRoute(false);
+    showRoute(window.WarehousePages.parse(), false);
     try {
-      const res = await fetch('data/issues.json', { credentials: 'omit', signal: AbortSignal.timeout(10000) });
+      const res = await fetch('/data/issues.json', { credentials: 'omit', signal: AbortSignal.timeout(10000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const buf = await readBounded(res, 10_000_000);
       data = JSON.parse(new TextDecoder('utf-8').decode(buf));
@@ -1116,69 +1022,81 @@
       loadingSnapshot=false;showLoadError(err instanceof SyntaxError ? 'not valid JSON' : err.message || 'network error');
       return;
     }
-    loadError=null;const restoreFocus=retry&&requestedFocus&&(document.activeElement===opener||document.activeElement===document.body);$('snapshot-error')?.remove();
-    for(const id of ['q','sort','copy-link','taxonomy-sample','overview-search'])$(id).disabled=false;
-    state = readURL(state&&domainWired?queryOf(state):location.search);if(earlySearchEdited){state.q=$('q').value.slice(0,MAX_Q);state.scenario='';}if(earlySortEdited&&SORT_OPTIONS.has($('sort').value)){[state.sort,state.dir]=$('sort').value.split(':');}earlySearchEdited=earlySortEdited=false;
-    $('scenario').value = state.scenario || 'focus';
-    writeURL(false); // drop unknown or invalid parameters from the address
-    if(!domainWired){wire();domainWired=true;}
+    loadError = null;
+    const restoreFocus = retry && requestedFocus && (document.activeElement === opener || document.activeElement === document.body);
+    $('snapshot-error')?.remove();
+    for (const id of ['q', 'sort', 'copy-link', 'taxonomy-sample']) $(id).disabled = false;
+    state = readURL();
+    if (earlySearchEdited) state.q = $('q').value.slice(0, MAX_Q);
+    if (earlySortEdited && SORT_OPTIONS.has($('sort').value)) [state.sort, state.dir] = $('sort').value.split(':');
+    earlySearchEdited = earlySortEdited = false;
+    if (!domainWired) { wire(); domainWired = true; }
     bindAbout();
     renderLeakage();
-    await window.WarehouseSQL.configure(data, dataHash, issues,{preserveInput:retry});
-    if(!window.WarehouseSQL.isVerified())showSnapshotRecovery('The snapshot could not be verified. Trusted SQL and exports are disabled. Retry; current work is retained.');
-    render();
-    showRoute(false);
-    if (route === 'explore') syncDetail();
-    loadingSnapshot=false;document.documentElement.dataset.ready = 'true';if(restoreFocus&&document.activeElement===document.body)$(ROUTES[route||'overview'].h1)?.focus({preventScroll:true});
+    await window.WarehouseSQL.configure(data, dataHash, issues, { preserveInput: retry });
+    if (!window.WarehouseSQL.isVerified()) showSnapshotRecovery('The snapshot could not be verified. Trusted SQL and exports are disabled. Retry loading the snapshot.');
+    render(false);
+    showRoute(window.WarehousePages.parse(), false);
+    writeURL(false);
+    loadingSnapshot = false;
+    await overviewReady;
+    document.documentElement.dataset.ready = 'true';
+    if (restoreFocus && document.activeElement === document.body) $(ROUTES[route || 'overview'].h1)?.focus({ preventScroll: true });
     window.dispatchEvent(new Event('warehouse-ready'));
   }
 
-  function clearCohort() {
-    cancelPendingSearch();state=emptyState();view=[];shown=PAGE;labelFind='';queryNotice='';earlySearchEdited=earlySortEdited=false;closeDetail();detailIndex=-1;returnFocus=null;
-    $('q').value='';$('sort').value='created:desc';$('scenario').value='focus';$('taxonomy-sample').value='a11y';$('label-find')&&($('label-find').value='');
-    for(const id of ['chips','query-status','copy-status','download-status','export-scope','manifest-filter','manifest-rows','manifest-shown','facet-list','quick-filters','timeline','timeline-table','taxonomy-basis','taxonomy-labels','taxonomy-bars','d-title','d-ref','d-facts','d-labels','d-why','d-live']){const node=$(id);if(node){if(id==='timeline-table')node.querySelector('tbody')?.replaceChildren();else node.replaceChildren();}}
-    $('query-status').hidden=true;$('clear').hidden=true;$('facet-summary').textContent='';$('count').dataset.count='';$('manifest-count').dataset.count='';$('d-link').textContent='';$('d-link').removeAttribute('href');$('d-cuereport')?.removeAttribute('href');$('d-prev').disabled=$('d-next').disabled=true;window.WarehousePages?.reset();
-    for(const a of document.querySelectorAll('a[href]')){try{const url=new URL(a.href,location.href);if(url.origin===location.origin&&url.search){url.search='';a.href=url.pathname+url.hash;}}catch{}}
-    history.replaceState(null,'',location.pathname+location.hash);
-    if(data&&!loadError){render();renderManifest();renderTaxonomy();}else{for(const id of ['manifest-count','manifest-apps'])$(id).textContent='unavailable';$('overview-status').textContent='Public snapshot unavailable.';}
+  async function loadOverview() {
+    try {
+      const response = await fetch('/data/overview.json', { credentials: 'omit', signal: AbortSignal.timeout(10000) });
+      if (!response.ok) throw Error(`HTTP ${response.status}`);
+      const summary = JSON.parse(new TextDecoder().decode(await readBounded(response, 8192)));
+      const groups = ['accessibility', 'comparison'];
+      for (const group of groups) {
+        const row = summary[group];
+        const median = Number(row?.median_days);
+        if (!Number.isFinite(median) || median < 0 || !Number.isSafeInteger(row.closed_issues) || row.closed_issues < 1) {
+          throw Error('Invalid closure result');
+        }
+        $(`overview-${group}-median`).textContent = row.median_days;
+        $(`overview-${group}-count`).textContent = `${nf.format(row.closed_issues)} closed issues`;
+      }
+      const medians = groups.map(group => Number(summary[group].median_days));
+      const difference = medians[0] - medians[1];
+      $('overview-finding').textContent = difference === 0 ? 'Both samples had the same median time to close'
+        : `${difference > 0 ? 'Accessibility-sample' : 'Comparison-sample'} issues took longer to close`;
+      $('overview-finding').hidden = false;
+      $('overview-comparison').hidden = false;
+      $('overview-status').textContent = '';
+    } catch {
+      $('overview-status').textContent = 'Closure results could not be loaded. Reload to try again.';
+    }
   }
 
   window.WarehouseExplorer = {
-    read() { return data && state && !loadError ? {schema:1, source_sha256:dataHash, collected_at:data.about.collected_at, total_rows:issues.length, filtered_rows:view.length, filters:queryOf(state), schema_version:1} : null; },
-    search(q) { if(!data || loadError)return [];const selection=emptyState();selection.q=q.slice(0,MAX_Q);return issues.filter(i=>matches(i,selection)); },
-    normalizeFilters:savedFilters,
-    restore(filters) { const normalized=savedFilters(filters);history.replaceState(null,'',location.pathname+(normalized?'?'+normalized:'')+location.hash);syncFromURL(); },
-    clear:clearCohort,
-  };
-  window.ProductSurface.configure({
-    reset() { window.WarehouseSQL.reset();clearCohort(); },
-    demo() { if (data && !loadError) $('run-scenario').click(); },
-    hero(query) {
-      if (!data || loadError) throw Error('The public snapshot is not ready.');
-      if (typeof query !== 'string' || query.length > MAX_Q) throw Error('Search text is too long.');
-      const selection = emptyState(); selection.q=query;
-      const found=issues.filter((issue)=>matches(issue,selection)).sort(compare);
-      return [`${found.length.toLocaleString()} matching records in the published accessibility sample. Weak labels, not verified defects.`, ...found.slice(0,3).map((issue)=>`${issue.repo} #${issue.number} · ${issue.title}`)];
+    read() {
+      return data && state && !loadError ? {
+        schema: 1, source_sha256: dataHash, collected_at: data.about.collected_at,
+        total_rows: issues.length, filtered_rows: view.length, filters: queryOf(state, true, false), schema_version: 1,
+      } : null;
     },
-    heroContinue(query) {
-      if (!data || loadError) throw Error('The public snapshot is not ready.');
-      state=emptyState(); state.q=String(query).slice(0,MAX_Q); writeURL(true); render(); location.hash='#/app/explore';
+    search(q) {
+      if (!data || loadError) return [];
+      const selection = emptyState();
+      selection.q = q.slice(0, MAX_Q);
+      return issues.filter(issue => matches(issue, selection));
     },
-    capture() {
-      const sql = $('sql-query').value;
-      if (new TextEncoder().encode(sql).byteLength > 4096) throw new Error('SQL is limited to 4,096 bytes.');
-      return { version: 1, sql, filters: state ? queryOf(state) : '', snapshot: dataHash };
-    },
-    restore(value) {
-      if (!value || value.version !== 1 || typeof value.sql !== 'string' || new TextEncoder().encode(value.sql).byteLength > 4096 || typeof value.filters !== 'string' || value.filters.length > 8192 || (value.snapshot !== null && typeof value.snapshot !== 'string')) throw new Error('Saved query is invalid or unsupported.');
-      const filters = savedFilters(value.filters);
-      window.WarehouseSQL.reset();
-      $('sql-query').value = value.sql;
-      $('sql-recovery-status').textContent = 'Restored saved query; not run.';
-      history.pushState(null, '', location.pathname + (filters ? '?' + new URLSearchParams(filters).toString() : '') + '#/app/sql');
+    normalizeFilters: savedFilters,
+    restore(filters) {
+      history.replaceState(null, '', withQuery(location.pathname, savedFilters(filters)));
       syncFromURL();
     },
-  });
-  $('q').addEventListener('input',()=>{if(!domainWired)earlySearchEdited=true;});$('sort').addEventListener('change',()=>{if(!domainWired)earlySortEdited=true;});
+    clear() {
+      history.replaceState(null, '', location.pathname);
+      syncFromURL();
+    },
+  };
+  $('q').addEventListener('input', () => { if (!domainWired) earlySearchEdited = true; });
+  $('sort').addEventListener('change', () => { if (!domainWired) earlySortEdited = true; });
+  const overviewReady = loadOverview();
   start();
 })();

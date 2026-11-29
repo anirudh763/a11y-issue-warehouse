@@ -15,14 +15,31 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const DOCS = path.join(ROOT, 'docs');
 export const DB = process.env.WAREHOUSE_DB || path.join(ROOT, 'data/warehouse.db');
 const TYPES = { '.webmanifest': 'application/manifest+json', '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const PAGE_PATHS = new Set([
+  '/', '/overview', '/workbench', '/browse', '/explore', '/export', '/reports',
+  '/manifest', '/taxonomy', '/sql', '/help', '/methods', '/settings', '/login',
+  '/signup', '/saved', '/profile', '/not-found', '/index.html', '/app',
+]);
+const ISSUE_PATH = /^\/issue\/[a-z0-9-]+\/[a-z0-9_.-]+\/[1-9]\d*$/i;
+
+export function appDocument(pathname) {
+  const route = pathname.replace(/\/+$/, '') || '/';
+  const alias = route.startsWith('/app/') ? route.slice(4) : route;
+  return PAGE_PATHS.has(alias) || ISSUE_PATH.test(route) ? 'index.html' : pathname;
+}
+
+export function explorerUrl(base, target = '') {
+  const route = target.startsWith('?') && !target.includes('#') ? '/workbench' + target : target || '/workbench';
+  return new URL(route, base).href;
+}
 
 export const ctx = { server: null, base: '', browser: null };
 
 export async function start() {
   ctx.server = createServer(async (req, res) => {
     const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    const file = path.join(DOCS, ['/', '/overview', '/workbench', '/reports', '/settings', '/taxonomy', '/export', '/system'].includes(rel) ? 'index.html' : rel);
-    if (!file.startsWith(DOCS)) { res.writeHead(403); res.end(); return; }
+    const file = path.join(DOCS, appDocument(rel));
+    if (!file.startsWith(DOCS + path.sep)) { res.writeHead(403); res.end(); return; }
     try {
       const body = await readFile(file);
       res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
@@ -58,8 +75,8 @@ export async function open(url = '', opts = {}) {
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   if (opts.setup) await opts.setup(page);
-  // Domain tests enter the catalogue explicitly; product tests pass #/ for the landing.
-  await page.goto(`${ctx.base}${url || "#/explore"}`);
+  // Domain tests enter Browse by default. A slash opens the public Overview.
+  await page.goto(explorerUrl(ctx.base, url));
   await page.waitForSelector(`html[data-ready="${opts.ready || 'true'}"]`);
   page.errors = errors;
   const close = page.close.bind(page);

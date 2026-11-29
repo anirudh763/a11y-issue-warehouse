@@ -1,43 +1,25 @@
 {
   "app": "issue-warehouse",
   "appVersion": null,
-  "version": "8a7936ad53ea33df",
+  "version": "44415dc96a6f1427",
   "files": [
     {
       "path": "index.html",
       "mime": "text/html",
-      "bytes": 52716,
-      "sha256": "3c46baaf94323a1f346f3f03e5672f119a7f5b16106049a46f794f0e705d6418"
-    },
-    {
-      "path": "server-workspace.js",
-      "mime": "javascript",
-      "bytes": 19395,
-      "sha256": "93e20751686d5e711b90bdf1d3ae7c9a8a3426269a31f10c31fcbbf9e6f6b433"
-    },
-    {
-      "path": "server-workspace.css",
-      "mime": "text/css",
-      "bytes": 1989,
-      "sha256": "c2cbd741c53e9c0bee81b87ea19bbd459abdbcd21ac85f23fbd1114bc57b65a8"
+      "bytes": 48971,
+      "sha256": "beef07c46cdc541d91c1972dd83cb20affd7833c891903e8b29804dd170b99f7"
     },
     {
       "path": "canonical.js",
       "mime": "javascript",
-      "bytes": 10167,
-      "sha256": "aa54bee60e58595de0a1198d614e184ee6ea986d658451e0616d92f6d37bf8ad"
-    },
-    {
-      "path": "workspace-bridge.js",
-      "mime": "javascript",
-      "bytes": 4904,
-      "sha256": "6148e736cb3fcc78332c74903a129c19e7e4e8e9df8afaf1b7a23eecf9c7b197"
+      "bytes": 3583,
+      "sha256": "af854a7e085ddb93a9dc011da763127d55ea9350a2933a719ed565b0fb890f4a"
     },
     {
       "path": "routes.css",
       "mime": "text/css",
-      "bytes": 9122,
-      "sha256": "0452ce2daf5cacab1467c5da7df63a5c8febc401062d4fcc6f6397a616135c6a"
+      "bytes": 6839,
+      "sha256": "ca2f72ddc5e386846dc9549896b52beabd7514ffa0396bf9d2377b81dc395a94"
     },
     {
       "path": "dm-sans-variable.ttf",
@@ -48,8 +30,8 @@
     {
       "path": "manifest.webmanifest",
       "mime": "application/manifest+json",
-      "bytes": 689,
-      "sha256": "2e26cadb245a7a7c6cf25009396461f378dbed87b096746023c60a058c3d773a"
+      "bytes": 687,
+      "sha256": "22e689f1fea556c344f774dfbb2e5ac64ec7acd3fccb5b97e48feaf06a8a6a98"
     },
     {
       "path": "favicon.svg",
@@ -94,28 +76,16 @@
       "sha256": "86bc2b88f4699682763a82b5742b9d20fe5d7dbf62a19e3ca293420293c5256b"
     },
     {
-      "path": "product.css",
-      "mime": "text/css",
-      "bytes": 12401,
-      "sha256": "c0a4770636d78c63465efcdf61988b353648f6855614733f6f6f88dbfd3c30af"
-    },
-    {
       "path": "pwa.css",
       "mime": "text/css",
       "bytes": 1958,
       "sha256": "b133d14b4c48449999317ac786ec2874ba9e2fbda091d78ac429479abf502620"
     },
     {
-      "path": "storage-migration.js",
-      "mime": "javascript",
-      "bytes": 1359,
-      "sha256": "05ee6d54bcbcc7b4d82063ea252bb7097ba9de1a7ec4f06f23a3c4b6544ca152"
-    },
-    {
       "path": "theme.js",
       "mime": "javascript",
-      "bytes": 405,
-      "sha256": "fdfe28e3ff3684cb39d62970197a62e3638bcf6c01dc90f6130708b4fd11c479"
+      "bytes": 447,
+      "sha256": "b69a630e869a31f15a06e75fa9864ffcbd0de0dfdb1f275ae2231d149232da3c"
     },
     {
       "path": "model.js",
@@ -126,8 +96,8 @@
     {
       "path": "sql-workbench.js",
       "mime": "javascript",
-      "bytes": 18419,
-      "sha256": "6e7b40e07a994b822ebdb9dee17571eab945cce7e2ec6aa4579bba8f28d48a74"
+      "bytes": 18833,
+      "sha256": "438065429c9b1a9f5e8ba2abdfc73bd12ca70d4da93c1ddd245d77151d23f1c0"
     },
     {
       "path": "sql-worker.js",
@@ -136,76 +106,16 @@
       "sha256": "100449abc8cedac76fdcc8896154c2b72a9953162cad3375c400d413c448b457"
     },
     {
-      "path": "local-profile.js",
+      "path": "offline.js",
       "mime": "javascript",
-      "bytes": 10959,
-      "sha256": "6ff497fb47b73a9fad0e8da2de23138009c76d1244194124092692cb51b078b5"
-    },
-    {
-      "path": "product.js",
-      "mime": "javascript",
-      "bytes": 17955,
-      "sha256": "54b400bec5bdaff37f9e6e238b68ee580e6fdbe67a1a72d741a6abe2e5d44958"
-    },
-    {
-      "path": "pwa.js",
-      "mime": "javascript",
-      "bytes": 13859,
-      "sha256": "ef70708a096dc2d24feed40b21ae822b09cd74ea67577dbba372c717a830256b"
-    },
-    {
-      "path": "ecosystem.js",
-      "mime": "javascript",
-      "bytes": 5292,
-      "sha256": "903b3b4f277b379e863011d16ee923f90f416a68957a69bfb84b95442f059cc5"
-    },
-    {
-      "path": "backlog.js",
-      "mime": "javascript",
-      "bytes": 20379,
-      "sha256": "70e697d8cafb82a69d74bc9d9f64bd25d8af6543636f65f7a4ff83d31e28c3b2"
-    },
-    {
-      "path": "encrypted-backup.js",
-      "mime": "javascript",
-      "bytes": 3629,
-      "sha256": "970ff7ecab418edf59cae66409bc4f797786543f21dba3cd5e66ab9be61eb279"
-    },
-    {
-      "path": "backup-ui.js",
-      "mime": "javascript",
-      "bytes": 6849,
-      "sha256": "cecfb020e55e49a58d369d3c689a8ed434a8b1368efaa3f70fec813827412316"
-    },
-    {
-      "path": "sync-provider.js",
-      "mime": "javascript",
-      "bytes": 12475,
-      "sha256": "88cc3dfb7da2a864a614f612afba06278845ee5fff4aa8a375efb530ea32abad"
-    },
-    {
-      "path": "sync-ui.js",
-      "mime": "javascript",
-      "bytes": 5970,
-      "sha256": "22eedb65bf77c5df6ee702aa6ecd0f3ee74b58919605cd03577704d7a943bfee"
+      "bytes": 6069,
+      "sha256": "3153521c8b64a0386f7667f56dcfcc368a95999383dd717316dd19bfae69e6c7"
     },
     {
       "path": "explorer.js",
       "mime": "javascript",
-      "bytes": 67966,
-      "sha256": "d2aa8ecfc89517e6623fdad5f032dd2acd18a62faab3f0447981e8c757e4ad94"
-    },
-    {
-      "path": "atkinson-hyperlegible-latin-400-normal.woff2",
-      "mime": "font/woff2",
-      "bytes": 17208,
-      "sha256": "d64ba838ef5472bba248620ec4fd8b5aa7cf0db2908e0bb230600caf279ba7bc"
-    },
-    {
-      "path": "atkinson-hyperlegible-latin-700-normal.woff2",
-      "mime": "font/woff2",
-      "bytes": 17524,
-      "sha256": "140e2bd25a7315c8a062508391426b0d8c3297400c947b8d847be28f73a199f0"
+      "bytes": 55236,
+      "sha256": "f1b61ca50123394cc2c962bb336727b29a5e5fe49f6c8947eb891e55acf730cf"
     },
     {
       "path": "data/issues.json",
@@ -218,6 +128,12 @@
       "mime": "application/json",
       "bytes": 785,
       "sha256": "e7d10d86d8f0f56e967eb6c1199428b314424027ec4f8ba4a17e5b68a70b8a3a"
+    },
+    {
+      "path": "data/overview.json",
+      "mime": "application/json",
+      "bytes": 119,
+      "sha256": "a046238e3f03d809c94cadd4e0d6fa79d3823a9835c546e57f763c6844a4b108"
     },
     {
       "path": "vendor/duckdb-browser.mjs",

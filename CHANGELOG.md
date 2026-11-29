@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Give Overview, Browse, issue details, Export, Taxonomy, SQL and Help canonical paths.
+  Overview shows pooled closure results from the generated analysis summary. Browse pages
+  its records, and issue details carry the current filter selection into Export.
+  Help contains the offline controls.
 - Add `make all` for the offline rebuild, report missing GitHub credentials and network
   failures during collection, and use Playwright's browser by default in standalone tests.
 - Pin the test and analysis dependencies to the methods lock. CI rebuilds the results from

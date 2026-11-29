@@ -214,6 +214,7 @@ test('snapshot hash mismatch disables trusted SQL and export until verification 
 });
 
 test('seeded split is stable, disjoint, and covers every accepted issue exactly once', async () => {
+  await page.locator('#split-heading').press('Enter');
   await page.fill('#split-seed', 'case-6');
   await page.click('#split-run');
   await page.waitForFunction(() => document.querySelector('#split-status').textContent.includes('rows; train'));
@@ -288,6 +289,7 @@ test('SQL query and split exports keep their status in the matching section', as
   const queryStatus = await page.textContent('#sql-export-status');
   assert.match(queryStatus, /^10 rows; SHA-256 [a-f0-9]{64}; readback verified\./);
 
+  await page.locator('#split-heading').press('Enter');
   await page.click('#split-run');
   await page.waitForFunction(() => document.querySelector('#split-status').textContent.includes('rows; train'));
   const splitJsonl = await download('[data-split-export="jsonl"]');

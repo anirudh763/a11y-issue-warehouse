@@ -35,7 +35,14 @@ self.addEventListener('fetch', (event) => {
  const request = event.request, url = new URL(request.url);
  if(request.method !== 'GET' || request.headers.has('authorization') || url.origin !== ROOT.origin) return;
  let key = url.href;
- if(request.mode === 'navigate' && [ROOT.pathname, ROOT.pathname+'index.html', ROOT.pathname+'overview', ROOT.pathname+'workbench', ROOT.pathname+'reports', ROOT.pathname+'settings', ROOT.pathname+'taxonomy', ROOT.pathname+'export', ROOT.pathname+'system'].includes(url.pathname)) key = new URL('index.html', ROOT).href;
+ const path = url.pathname.slice(ROOT.pathname.length).replace(/\/+$/, '');
+ const routes = ['', 'index.html', 'workbench', 'browse', 'explore', 'overview', 'taxonomy', 'export', 'manifest',
+  'sql', 'help', 'methods', 'reports', 'settings', 'login', 'signup', 'saved', 'profile', 'not-found', 'app'];
+ if (request.mode === 'navigate' && url.pathname.startsWith(ROOT.pathname) &&
+   (routes.includes(path) || /^issue\/[a-z\d_.-]+\/[a-z\d_.-]+\/[1-9]\d*$/i.test(path) ||
+   (path.startsWith('app/') && routes.includes(path.slice(4))))) {
+  key = new URL('index.html', ROOT).href;
+ }
  if(!paths.has(key)) return;
  event.respondWith((async () => {
   const cache = await caches.open(CACHE), hit = await cache.match(key);

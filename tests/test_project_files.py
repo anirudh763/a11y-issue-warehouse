@@ -56,7 +56,14 @@ def test_make_serve_builds_from_raw_pages_and_serves_page_and_data(tmp_path):
                 assert time.time() < deadline, "make serve did not answer within 120 s"
                 time.sleep(0.5)
         assert page.status == 200
-        assert b'<script src="explorer.js"' in page.read()
+        shell = page.read()
+        assert b'<script src="/explorer.js"' in shell
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/explorer.js", timeout=5) as asset:
+            assert asset.status == 200
+            assert "javascript" in asset.headers["Content-Type"]
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/issue/AntennaPod/AntennaPod/7139", timeout=5) as detail:
+            assert detail.status == 200
+            assert detail.read() == shell
         data = urllib.request.urlopen(f"http://127.0.0.1:{port}/data/issues.json", timeout=5)
         assert data.status == 200
         assert len(json.load(data)["issues"]) == 2643

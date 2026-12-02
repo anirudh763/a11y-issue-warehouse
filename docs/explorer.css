@@ -133,7 +133,9 @@ h2.sub{font-size:1rem;margin:0 0 8px}
 .facet legend{float:left;width:100%;padding:0 0 4px;margin:0;font-size:.875rem;font-weight:700;color:var(--fg)}
 .facet legend+*{clear:left}
 .facet-options{overscroll-behavior:contain}
-.facet-options[tabindex]{border-block:1px solid var(--border-strong)}
+/* The border is always there so marking a list as scrollable never changes its size. */
+:is(#facet-app,#facet-category,#facet-label) .facet-options{border-block:1px solid transparent}
+.facet-options[tabindex]{border-block-color:var(--border-strong)}
 /* Desktop band: long lists scroll inside a named region (four apps visible); below 1000px they show in full. */
 :is(#facet-app,#facet-category,#facet-label) .facet-options{max-height:200px;overflow-y:auto;scrollbar-gutter:stable}
 .facet-options:focus-visible{outline:2px solid var(--focus);outline-offset:2px}

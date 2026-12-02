@@ -482,5 +482,11 @@ test('facet lists: phones and tablets show every option; desktop shows at least 
     return [...list.querySelectorAll('.facet-row')].filter((r) => { const b = r.getBoundingClientRect(); return b.top >= box.top - 1 && b.bottom <= box.bottom + 1; }).length;
   });
   assert.ok(visible >= 4, `1440px: ${visible} apps visible before scrolling, want at least 4`);
+  // Typing in the label find box re-renders the lists; no ResizeObserver loop may fire.
+  await page.fill('#label-find', 'acc');
+  await page.waitForTimeout(300);
+  await page.fill('#label-find', '');
+  await page.waitForTimeout(300);
+  assert.deepEqual(page.errors, []);
   await page.close();
 });

@@ -357,6 +357,7 @@
         'No issues match. ', el('button', { type: 'button', class: 'btn link', 'data-action': 'clear', text: 'Clear filters' }))));
     }
     for (const issue of view.slice(start, end)) body.append(row(issue));
+    $('facets-done').textContent = `Show ${nf.format(view.length)} ${view.length === 1 ? 'result' : 'results'}`;
     $('page-status').parentElement.hidden = pages <= 1;
     $('page-status').textContent = `Page ${nf.format(state.page)} of ${nf.format(pages)}`;
     $('page-prev').disabled = state.page <= 1;
@@ -954,6 +955,16 @@
     };
     phone.addEventListener('change', headerMode);
     headerMode();
+    $('facets-done').addEventListener('click', () => {
+      $('facets').open = false;
+      $('results').focus();
+      $('results').scrollIntoView({ block: 'start' });
+    });
+    // Offline, the issue's GitHub link cannot open; say so while it is true.
+    const net = () => { $('d-offline').hidden = navigator.onLine; };
+    addEventListener('online', net);
+    addEventListener('offline', net);
+    net();
     $('copy-link').addEventListener('click', async () => {
       const status = $('copy-status');
       try {

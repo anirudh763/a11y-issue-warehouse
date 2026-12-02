@@ -283,6 +283,11 @@ dialog.sheet[open]{display:flex;flex-direction:column;gap:8px}
   .timeline-wrap h2 span{display:inline}
   .timeline-alt{margin-top:4px}
 }
+/* Below 1000px the open filter panel is long; a button that stays in view jumps to the results. */
+.facets-done{display:none}
+@media (max-width:999px){
+  .facets[open] .facets-done{display:flex;position:sticky;bottom:12px;width:100%;justify-content:center;min-height:44px;margin-top:12px;background:var(--bg);transition:none}
+}
 @media (max-width:640px){
   main{padding:20px 16px 40px}
   .loc{padding:8px 16px;gap:4px 12px}

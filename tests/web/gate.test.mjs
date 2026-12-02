@@ -298,6 +298,8 @@ test('research catalogue: wrapping facets with live counts precede full-width re
   assert.ok(firstRecordBottom <= 900, `a complete real record fits inside a 900 px desktop viewport (bottom ${firstRecordBottom})`);
   for (const selector of ['#facet-app .facet-options', '#facet-label .facet-options']) {
     const region = page.locator(selector);
+    // A ResizeObserver marks a scrolling list one frame after the panel opens.
+    await page.waitForSelector(`${selector}[tabindex]`);
     assert.equal(await region.getAttribute('tabindex'), '0');
     assert.match(await region.getAttribute('aria-label'), /scroll for more/);
     await region.focus();

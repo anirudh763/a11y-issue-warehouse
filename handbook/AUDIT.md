@@ -256,3 +256,19 @@ Also written up, not changed:
 - **Copying a result:** selecting the table and pressing Ctrl/Cmd+C gives tab-separated text whose numbers match the SQL oracle.
 - **An issue id that does not exist:** the "Issue not found" title and message, no empty record or GitHub link, and Back reaches Browse.
 - **Back and forward across pages:** SQL → Help → an issue and back again keep each page's title and content, and the typed query.
+
+### Owner scope for this PR: what was checked
+
+The owner set the pages for this PR as SQL, issue details, the catalogue (Browse and Taxonomy), methods (Help), provenance (Export) and the 404 page. The dataset and the methodology are unchanged. Side-by-side comparison of two apps stays deferred, as written up under "Council pass on the live site" above.
+
+| Check | Result | Test (`tests/web/pages.test.mjs`) |
+| --- | --- | --- |
+| Keyboard only at 320, 768 and 1440 | Every flow completes from the keyboard alone, every focused control shows a ring, axe is clean and nothing scrolls sideways. The flows are: SQL run, the issue page's GitHub link, catalogue search then open an issue, Taxonomy sample, a Help section link, Export download, and 404 to SQL and back. | "{width}px keyboard only" |
+| Invalid SQL, empty query, empty result | Exact messages, no stale rows, exports off, and focus stays on Run. An empty result keeps its column names. | "SQL by keyboard" |
+| Timed-out query | The deadline message, Cancel offered while it runs, focus back on Run, and a fresh engine for the next query. | "a query past the deadline" |
+| Unknown issue id | "Issue not found", no empty record, and Back reaches Browse. | "an issue id that does not exist" |
+| Empty filter result on Export | "No matching issues. Change filters." and Download is off. | "exports:" |
+| Snapshot identity | Export shows the SHA-256 of the committed `docs/data/issues.json`, which is also the hash in `docs/data/manifest.json`. The JSON download (`snapshot.data_sha256`) and every CSV row carry the same hash and the same collection time. SQL says "Hash matches manifest" and its Schema panel shows the same hash. The issue page and Help show only the collection date, not the hash (see friction 3). | "snapshot identity" |
+| Exported row counts | CSV rows, the JSON count, JSON ids and the file name match the on-screen count and the SQL oracle for the default view, `sample=all`, Signal-Android open issues, and a search with no match. | "exports:" |
+
+**Browsers.** Chromium, in CI and locally. WebKit 26.6 ran locally via `npx playwright install webkit` (no repo change) and `PW_BROWSER=webkit`, as a Safari proxy: all 12 tests in `pages.test.mjs` pass. In WebKit the flows use Option+Tab, because Safari's plain Tab skips buttons and links unless the user turns on "Press Tab to highlight each item". WebKit is not Safari itself, and WebKit is not run in CI. **VoiceOver is unverified**: nobody here can run it. The screen-reader evidence is the accessibility tree and the axe results, not a real screen reader.

@@ -8,7 +8,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
+const playwright = require('playwright');
+// PW_BROWSER=webkit runs a suite in WebKit, as a stand-in for Safari.
+const engine = playwright[process.env.PW_BROWSER || 'chromium'];
 const AXE = process.env.AXE_PATH || require.resolve('axe-core/axe.min.js');
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -52,7 +54,7 @@ export async function start() {
   });
   await new Promise((r) => ctx.server.listen(0, '127.0.0.1', r));
   ctx.base = `http://127.0.0.1:${ctx.server.address().port}/`;
-  ctx.browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+  ctx.browser = await engine.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 }
 
 export async function stop() {

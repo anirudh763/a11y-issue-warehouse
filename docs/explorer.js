@@ -357,6 +357,7 @@
         'No issues match. ', el('button', { type: 'button', class: 'btn link', 'data-action': 'clear', text: 'Clear filters' }))));
     }
     for (const issue of view.slice(start, end)) body.append(row(issue));
+    $('facets-done').textContent = `Show ${nf.format(view.length)} ${view.length === 1 ? 'result' : 'results'}`;
     $('page-status').parentElement.hidden = pages <= 1;
     $('page-status').textContent = `Page ${nf.format(state.page)} of ${nf.format(pages)}`;
     $('page-prev').disabled = state.page <= 1;
@@ -447,10 +448,14 @@
   }
 
   function render(resetPage = true) {
+    // Below 1000px an open filter panel holds still on screen while chips above it come and go.
+    const sheet = $('facets').open && matchMedia('(max-width:999px)').matches;
+    const before = sheet ? $('facets').getBoundingClientRect().top : 0;
     renderFacets();
     renderTimeline();
     renderChips();
     renderResults(resetPage);
+    if (sheet) scrollBy(0, $('facets').getBoundingClientRect().top - before);
     if (route === 'taxonomy') renderTaxonomy();
     syncCohortLinks();
     const notice = $('query-status');
@@ -954,6 +959,26 @@
     };
     phone.addEventListener('change', headerMode);
     headerMode();
+    // Below 1000px an opened filter panel moves to the top of the screen, so its options and the
+    // Show results button under them are all in view.
+    $('facets').addEventListener('toggle', () => {
+      if ($('facets').open && matchMedia('(max-width:999px)').matches) $('facets').scrollIntoView({ block: 'start' });
+    });
+    $('facets-done').addEventListener('click', () => {
+      $('facets').open = false;
+      $('results').focus();
+      $('results').scrollIntoView({ block: 'start' });
+    });
+    // Offline, the issue's GitHub link cannot open; say so while it is true.
+    // A polite live region that stays in the page: its text changes, so the change is announced.
+    const net = () => {
+      $('d-offline').textContent = navigator.onLine ? '' : 'GitHub needs a connection.';
+      if (navigator.onLine) $('d-link').removeAttribute('aria-describedby');
+      else $('d-link').setAttribute('aria-describedby', 'd-offline');
+    };
+    addEventListener('online', net);
+    addEventListener('offline', net);
+    net();
     $('copy-link').addEventListener('click', async () => {
       const status = $('copy-status');
       try {

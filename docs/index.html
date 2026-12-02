@@ -151,6 +151,7 @@
         <div class="split">
           <details class="facets" id="facets">
             <summary><span>Filters</span> <span id="facet-summary" class="muted"></span></summary>
+            <div class="facets-body">
             <div id="facet-list"></div>
             <div class="timeline-wrap">
               <h2 class="sub" id="timeline-heading">Opened by year</h2>
@@ -166,6 +167,8 @@
                 </div>
               </details>
             </div>
+            </div>
+            <button type="button" class="btn facets-done" id="facets-done">Show results</button>
           </details>
 
           <section class="results" id="results" aria-labelledby="results-heading" tabindex="-1">
@@ -216,6 +219,7 @@
             <div class="issue-actions">
               <a id="d-link" class="btn primary" rel="noopener noreferrer">Open on GitHub</a>
               <a href="/export" class="btn" id="issue-export" data-route="manifest" data-cohort>Export the list</a>
+              <span id="d-offline" class="muted small" role="status"></span>
             </div>
             <p id="d-live" class="sr-only" aria-live="polite" aria-atomic="true"></p>
             <div class="d-nav" aria-label="Adjacent issues" role="group">

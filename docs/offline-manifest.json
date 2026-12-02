@@ -1,7 +1,7 @@
 {
   "app": "issue-warehouse",
   "appVersion": null,
-  "version": "ece63330791f8c7e",
+  "version": "78c9b3eaa6f7b0b7",
   "files": [
     {
       "path": "index.html",
@@ -72,8 +72,8 @@
     {
       "path": "explorer.css",
       "mime": "text/css",
-      "bytes": 24405,
-      "sha256": "dbfb59f13f1d8e5e0594af3871d1febe9d75c488ae5105d7781baa69fe9bea2c"
+      "bytes": 24450,
+      "sha256": "047f49077d75d741275c7703f912811cea1041cfc487b3c986a556680929e3d4"
     },
     {
       "path": "pwa.css",

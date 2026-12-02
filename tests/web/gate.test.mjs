@@ -486,6 +486,14 @@ test('facet lists: phones and tablets show every option; desktop shows at least 
     return [...list.querySelectorAll('.facet-row')].filter((r) => { const b = r.getBoundingClientRect(); return b.top >= box.top - 1 && b.bottom <= box.bottom + 1; }).length;
   });
   const visible = await appsVisible();
+  // A list that scrolls shows a rule above and below, so the cut-off is visible.
+  await page.waitForSelector('#facet-app .facet-options[tabindex]');
+  for (const scheme of ['light', 'dark']) {
+    await page.evaluate((s) => { document.documentElement.dataset.theme = s; }, scheme);
+    const color = await page.$eval('#facet-app .facet-options', (el) => getComputedStyle(el).borderTopColor);
+    assert.notEqual(color, 'rgba(0, 0, 0, 0)', `1440px ${scheme}: the scrolling App list has a visible border`);
+  }
+  await page.evaluate(() => { delete document.documentElement.dataset.theme; });
   assert.ok(visible >= 4, `1440px: ${visible} apps visible before scrolling, want at least 4`);
   const basis = await page.$eval('#facet-category .facet-options', (el) => [el.scrollHeight, el.clientHeight]);
   assert.ok(basis[0] <= basis[1] + 1, `1440px: the five-option Inclusion basis list does not scroll (${basis})`);

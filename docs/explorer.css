@@ -135,7 +135,7 @@ h2.sub{font-size:1rem;margin:0 0 8px}
 .facet-options{overscroll-behavior:contain}
 /* The border is always there so marking a list as scrollable never changes its size. */
 :is(#facet-app,#facet-category,#facet-label) .facet-options{border-block:1px solid transparent}
-.facet-options[tabindex]{border-block-color:var(--border-strong)}
+:is(#facet-app,#facet-category,#facet-label) .facet-options[tabindex]{border-block-color:var(--border-strong)}
 /* Desktop band: the App and label lists scroll inside a named region (four apps visible, in rem so
    it grows with text size); Inclusion basis shows all five. Below 1000px every list shows in full. */
 :is(#facet-app,#facet-label) .facet-options{max-height:15rem;overflow-y:auto;scrollbar-gutter:stable}

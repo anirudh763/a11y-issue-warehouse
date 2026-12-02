@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add a browser acceptance walk from first load to an exported CSV. Unknown paths now
+  return a not-found page with a 404 status. App names in the issue table no longer
+  break mid-word, and the column headers no longer run together. Taxonomy counts line up
+  with their labels. Retry verification appears only after a failed check, and the filter
+  panel no longer explains itself.
+
 - Give Overview, Browse, issue details, Export, Taxonomy, SQL and Help canonical paths.
   Overview shows pooled closure results from the generated analysis summary. Browse pages
   its records, and issue details carry the current filter selection into Export.

@@ -41,7 +41,7 @@ site-check:      ## fail if docs/data/issues.json is not a fresh export of $(DB)
 	$(PY) -m warehouse.export_site --db "$(DB)" --out docs/data --results "$(ANALYSIS_OUT)" --check
 
 e2e:             ## browser test of the explorer (needs `npm ci` in tests/web and $(DB))
-	WAREHOUSE_DB="$(DB)" node --test --test-concurrency=1 tests/web/explorer.test.mjs tests/web/gate.test.mjs tests/web/manifest.test.mjs tests/web/workbench.test.mjs tests/web/linear-explorer.test.mjs
+	WAREHOUSE_DB="$(DB)" node --test --test-concurrency=1 tests/web/explorer.test.mjs tests/web/gate.test.mjs tests/web/manifest.test.mjs tests/web/workbench.test.mjs tests/web/linear-explorer.test.mjs tests/web/use-case.test.mjs tests/web/edge-cases.test.mjs
 
 clean:
 	rm -f -- "$(DB)"

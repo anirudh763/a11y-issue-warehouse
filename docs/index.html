@@ -82,7 +82,7 @@
         <h1 id="h-taxonomy" tabindex="-1">Taxonomy</h1>
         <p id="taxonomy-status" class="status-line" role="status">Loading issues…</p>
         <div class="taxonomy-scope"><label for="taxonomy-sample">Sample</label><select id="taxonomy-sample"><option value="a11y">Accessibility sample</option><option value="comparison">Comparison sample</option><option value="excluded">Excluded keyword hits</option><option value="all">All issues</option></select><a class="btn" id="taxonomy-filter" href="/workbench" data-route="explore" data-cohort>Change filters</a></div>
-        <p class="note">Inclusion bases and source labels overlap. The snapshot has no verified 12-dimension violation taxonomy, WCAG mappings, or severity classifications.</p>
+        <p class="note">Inclusion bases and source labels overlap. They describe how issues were selected, not verified defect types, WCAG criteria or severity.</p>
         <div class="taxonomy-grid"><section class="box pad" aria-labelledby="taxonomy-basis-h"><h2 id="taxonomy-basis-h">Inclusion basis</h2><div id="taxonomy-bars" class="taxonomy-bars" aria-hidden="true"></div><div class="table-wrap" role="region" tabindex="0" aria-label="Inclusion basis counts"><table><caption class="sr-only">Issues by inclusion basis</caption><thead><tr><th scope="col">Basis</th><th scope="col">Issues</th></tr></thead><tbody id="taxonomy-basis"></tbody></table></div><p class="small muted">An issue can have several inclusion bases.</p></section>
         <section class="box pad" aria-labelledby="taxonomy-labels-h"><h2 id="taxonomy-labels-h">GitHub labels</h2><div class="table-wrap taxonomy-labels" role="region" tabindex="0" aria-label="GitHub label counts"><table><caption class="sr-only">Issues by original GitHub label</caption><thead><tr><th scope="col">Label</th><th scope="col">Issues</th></tr></thead><tbody id="taxonomy-labels"></tbody></table></div><p class="small muted">Labels vary by repository and can overlap.</p></section></div>
       </section>
@@ -150,7 +150,7 @@
 
         <div class="split">
           <details class="facets" id="facets">
-            <summary><span>Filters</span> <span id="facet-summary" class="muted"></span><span class="facet-help small muted">Counts update with your selections.</span></summary>
+            <summary><span>Filters</span> <span id="facet-summary" class="muted"></span></summary>
             <div id="facet-list"></div>
             <div class="timeline-wrap">
               <h2 class="sub" id="timeline-heading">Opened by year</h2>
@@ -239,7 +239,7 @@
           <div class="sql-actions">
             <button type="button" class="btn primary" id="sql-run" disabled>Run query</button>
             <button type="button" class="btn" id="sql-cancel" disabled>Cancel</button>
-            <button type="button" class="btn" id="sql-retry">Retry verification</button>
+            <button type="button" class="btn" id="sql-retry" hidden>Retry verification</button>
             <span id="sql-engine" class="muted small"></span>
           </div>
           <div class="sql-actions sql-presets" role="group" aria-label="Preset read-only queries">

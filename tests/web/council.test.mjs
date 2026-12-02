@@ -30,6 +30,27 @@ test('phone: after ticking an app, one button in view shows its results', async 
   await page.close();
 });
 
+test('short phone: selecting an app brings Show results into view and keeps keyboard focus', async () => {
+  const page = await open('/workbench', { width: 360, height: 640 });
+  await page.click('#facets > summary');
+  await page.waitForFunction(() => document.querySelector('#facets-done').getBoundingClientRect().bottom <= innerHeight);
+  const app = page.locator(`#facet-app input[value="${SIGNAL}"]`);
+  await app.focus();
+  // With the filter panel only partly on screen, the app remains reachable while its footer is below the fold.
+  await page.$eval('#facets-done', (button) => {
+    scrollBy(0, button.getBoundingClientRect().bottom - innerHeight - 24);
+  });
+  assert.equal(await inView(page, '#facets-done'), false);
+  await page.keyboard.press('Space');
+  await page.waitForURL(/app=/);
+
+  assert.ok(await inView(page, '#facets-done'), 'Show results is fully on screen after applying the filter');
+  assert.equal(await app.evaluate((element) => document.activeElement === element), true);
+  const n = expected(`app=${encodeURIComponent(SIGNAL)}`);
+  assert.equal((await page.textContent('#facets-done')).trim(), `Show ${n} results`);
+  await page.close();
+});
+
 test('phone: Show results with no matches, back, forward and reload keep the filters', async () => {
   const page = await open('/workbench?q=zzqqxxnomatch', { width: 390, height: 844 });
   await page.click('#facets > summary');

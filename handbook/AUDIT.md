@@ -146,3 +146,11 @@ Item (f) stays declined, and Fable agrees, for the reasons given in the table ab
 | The selector `:is(#facet-app,…) .facet-options` outranked `.facet-options[tabindex]`, so a scrolling list's border stayed transparent and nothing showed the list held 10 more apps. | The coloured-border rule has the same id scope. A test checks the computed colour in light and dark. | AD-7 |
 | On phones, the visually hidden header buttons were still reachable as buttons by swipe navigation. | At 640px and below, the headers are plain text. `aria-sort` stays on the `th`, and the buttons return above 640px. | AD-6 |
 | At 1440px, sorted by Comments, "Days to close" and "Comments ↓" touched. At 1250px, "Comments" overflowed its column even without the arrow. | Column widths are now App 12% and Comments 9%. In right-aligned headers, an arrow that does not fit drops under the label. A test checks for at least an 8px gap between header labels in every sort state at 1250, 1440 and 1920px. Browse at 1440px is 1915px, against a 2000px budget. | C2, AD-7 |
+
+### Third review round (Fable, FIX FIRST on a17eb19)
+
+| Finding | Change | Serves |
+| --- | --- | --- |
+| Narrowing App to 12% broke names inside words. At 1250px: `organicmap\|s`, `thunderbird\|-android`, `woocommer\|ce-android`. At 1440px: `woocommerce\|-android`. The guard only checked one filtered page at 1440px. | App is 13% (Issue 42%) from 1400px, and 16% (Issue 39%) from 1200 to 1399px. The guard now renders every one of the 15 apps at 1200, 1250, 1366, 1399, 1400, 1440 and 1920px. Browse at 1440px is 1931px, against a 2000px budget. | C2, AD-7 |
+
+**Follow-up for the next PR:** if the viewport narrows from 700px to 600px while a header sort button has focus, the button is swapped for text and focus drops to `<body>`.

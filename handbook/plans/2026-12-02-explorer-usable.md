@@ -98,19 +98,19 @@ issue a verified bug.
 
 **Files:** Create `tests/web/edge-cases.test.mjs`; add it to `Makefile` `e2e` and `tests/web/package.json` `test`.
 
-- [ ] Search: an empty query shows every row of the sample. A 500-character `q` in the URL is capped at 200 characters and does not throw. A malformed percent escape, `<script>` and a stray `%` render as text and match the SQL oracle.
-- [ ] Unknown and old addresses: `/no-such-page`, `/issue/AntennaPod/AntennaPod/999999999`, `/export/extra` and `/#/explore?q=TalkBack`. The first and third return the 404 page. The second shows "Issue not found" with a Browse link. The fourth lands on `/workbench?q=TalkBack`.
-- [ ] Mid-flow history: filter, then open an issue, reload, go Back, go Forward and reload Export. Filters and counts survive every step.
-- [ ] Offline or a failing network: abort `data/issues.json`. Browse and Export say the data could not load and keep Download disabled. Throttle the data request by 1.5 s and check that the loading status shows, then that the result matches.
-- [ ] 320px dark mode with reduced motion, keyboard only: reach the first result with the skip link and Tab, then open it with Enter. The 404 page has 0 axe violations and fits at 320px.
-- [ ] The edge tests that cover D5 fail on `origin/main`.
+- [x] Search: an empty query shows every row of the sample. A 500-character `q` in the URL is capped at 200 characters and does not throw. A malformed percent escape, `<script>` and a stray `%` render as text and match the SQL oracle.
+- [x] Unknown and old addresses: `/no-such-page`, `/issue/AntennaPod/AntennaPod/999999999`, `/export/extra` and `/#/explore?q=TalkBack`. The first and third return the 404 page. The second shows "Issue not found" with a Browse link. The fourth lands on `/workbench?q=TalkBack`.
+- [x] Mid-flow history: filter, then open an issue, reload, go Back, go Forward and reload Export. Filters and counts survive every step.
+- [x] Offline or a failing network: abort `data/issues.json`. Browse and Export say the data could not load and keep Download disabled. Throttle the data request by 1.5 s and check that the loading status shows, then that the result matches.
+- [x] 320px dark mode with reduced motion, keyboard only: reach the first result with the skip link and Tab, then open it with Enter. The 404 page has 0 axe violations and fits at 320px.
+- [x] The edge tests that cover D5 fail on `origin/main`.
 
 ### Task 8: Live smoke test of the deployment (C5; AD-5, AD-8)
 
 **Files:** Create `tests/web/smoke_live.mjs`. It is not in the local gates and reads `WAREHOUSE_LIVE_URL`.
 
-- [ ] Each canonical route returns 200 with HTML on a cold load. Unknown paths and missing assets return 404, and unknown paths get the not-found page. `.wasm` is `application/wasm`, `.json` is JSON, and `nosniff` and `Referrer-Policy: no-referrer` are present. The main flow completes with no console errors.
-- [ ] Run it against production (the before state) and the PR preview, or a `vercel.json` mirror if the preview needs a login. Confirm that the `vercel.json` rewrites list exactly the AD-5 routes.
+- [x] Each canonical route returns 200 with HTML on a cold load. Unknown paths and missing assets return 404, and unknown paths get the not-found page. `.wasm` is `application/wasm`, `.json` is JSON, and `nosniff` and `Referrer-Policy: no-referrer` are present. The main flow completes with no console errors.
+- [x] Run it against production (the before state) and the PR preview, or a `vercel.json` mirror if the preview needs a login. Confirm that the `vercel.json` rewrites list exactly the AD-5 routes.
 
 ### Task 9: Offline files, changelog and gates
 

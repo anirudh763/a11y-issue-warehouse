@@ -452,6 +452,8 @@ test('phone toolbar: Sort and Copy link share one row so the first record sits h
       return [...s.options].filter((o) => c.measureText(o.text).width > room).map((o) => o.text);
     });
     assert.deepEqual(clipped, [], `${width}px: sort choices fit`);
+    // The empty copy status stays rendered, so screen readers announce it when text arrives.
+    assert.deepEqual(await page.$eval('#copy-status', (el) => [getComputedStyle(el).display === 'none', getComputedStyle(el).visibility, el.getAttribute('role')]), [false, 'visible', 'status'], `${width}px: live region stays in the tree`);
     await page.click('#copy-link');
     await page.waitForFunction(() => document.querySelector('#copy-status').textContent.trim());
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${width}px: no sideways scroll after copying`);

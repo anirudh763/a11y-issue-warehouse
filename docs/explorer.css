@@ -301,7 +301,7 @@ dialog.sheet[open]{display:flex;flex-direction:column;gap:8px}
   .toolbar>.field.actions{display:contents}
   .toolbar select,.toolbar .actions .btn{min-height:44px;padding-inline:8px}
   #copy-status{flex-basis:100%}
-  #copy-status:empty{display:none}
+  #copy-status:empty{position:absolute} /* takes no line until it has text, but stays a live region */
   .toolbar .search{font-size:1rem}
   .filters{padding-top:12px}
   .timeline{overflow:visible}

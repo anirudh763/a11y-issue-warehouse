@@ -127,11 +127,12 @@ mark {
 .table-wrap { max-width:100%; }
 
 @media (min-width:1200px) {
-  #table th[data-key="title"] { width:47%; }
-  #table th[data-key="repo"], #table th[data-key="created"] { width:10%; }
+  #table th[data-key="title"] { width:40%; }
+  #table th[data-key="repo"] { width:15%; }
+  #table th[data-key="created"] { width:10%; }
   #table th[data-key="state"] { width:8%; }
-  #table th[data-key="days"], #table th[data-key="comments"] { width:7%; }
-  #table th.nosort { width:11%; }
+  #table th[data-key="days"], #table th[data-key="comments"] { width:9%; }
+  #table th.nosort { width:9%; }
   #facet-list { display:grid; grid-template-columns:1.25fr 1.5fr 1.25fr .8fr 1.3fr; gap:16px; }
   #facet-sample { display:block; }
 }

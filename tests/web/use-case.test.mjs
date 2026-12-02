@@ -179,3 +179,21 @@ test('supporting screens: taxonomy rows align, SQL shows no spent controls, unkn
   assert.equal(await missing.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
   await missing.close();
 });
+
+test('App column: no app name breaks inside a word from 1200 to 1920px', async () => {
+  for (const width of [1200, 1250, 1366, 1399, 1400, 1440, 1920]) {
+    const page = await open('/workbench?sample=all', { width, height: 900 });
+    const apps = await page.$$eval('#facet-app input', (i) => i.map((x) => x.value));
+    assert.equal(apps.length, 15);
+    const breaks = [];
+    // Every row of one app renders the same label in the same column width, so one row per app covers all pages.
+    for (const app of apps) {
+      await page.goto(new URL(`/workbench?sample=all&app=${encodeURIComponent(app)}`, ctx.base).href);
+      await page.waitForSelector('html[data-ready="true"]');
+      await page.waitForSelector('#rows td.c-app span');
+      breaks.push(...await midWordBreaks(page, '#rows tr:first-child td.c-app span'));
+    }
+    assert.deepEqual(breaks, [], `${width}px: app names break inside a word`);
+    await page.close();
+  }
+});

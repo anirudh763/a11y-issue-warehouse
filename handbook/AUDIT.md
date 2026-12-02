@@ -29,8 +29,14 @@ axe-core 4.14. Rules cited as AD-n are from [the architecture spine](ARCHITECTUR
 ## User council
 
 Four personas walked the real app on `origin/main`, using the scripted walks in the PR
-evidence. Each said what got in the way. The list is ranked by how often the problem blocks
-the main task.
+evidence. Each said what got in the way. The list is ranked by severity when the problem occurs: a
+dead end first and a cosmetic cost last. C6 affects every phone visit, but it costs one
+scroll and blocks nothing. At 740px viewport height, the Overview button starts at 713px
+(320px wide) and the first issue row at 826px (320) and 802px (390).
+
+Order of work: the defect fixes were written right after the audit, before this spine and
+council existed. Each was then checked against the spine and the council, and all of them
+were kept because each maps to an item below and an AD.
 
 **First-time visitor on a phone (320 and 390px).** "At 320px the only button on Overview
 starts at 713px, so I scroll to find it. On Browse the first issue starts around 800px,

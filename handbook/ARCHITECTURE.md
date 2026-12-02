@@ -14,7 +14,8 @@ sources: [README.md, DESIGN.md, AGENTS.md, handbook/PHASES.md, handbook/DATA.md,
 
 This spine records the rules that keep the pipeline, the explorer and the hosting in step.
 The code owns the detail. Each rule below names what it binds, the drift it prevents and
-the rule itself. `[ADOPTED]` marks a rule already true in the code at `5946e95`.
+the rule itself. `[ADOPTED]` marks a rule the owner documents (AGENTS.md, DESIGN.md, PHASES.md) or the code at
+`5946e95` had already decided. The audit lists where the code fell short of one.
 `[EXTENDED]` marks a rule this revision adds to, and names the addition.
 
 ## Design paradigm
@@ -112,8 +113,11 @@ flowchart LR
 - **Binds:** every screen in `docs/`
 - **Prevents:** competing calls to action, inert controls and text that explains the interface
 - **Rule:** The flow is Overview → Browse → Issue → Export. Each screen has at most one
-  primary button. A control is shown only when it can act now. Labels name domain things.
-  Help holds methods and offline detail.
+  primary button. A recovery control, such as Retry, appears only after the failure it
+  recovers from. A control that waits on a prerequisite, such as Cancel during a query or an
+  export before a result, stays visible but disabled. Labels name domain things, and copy
+  does not explain the interface. Help holds methods and offline detail.
+  Known gap: the conditional "table scrolls sideways" hint, which `gate.test.mjs` pins.
 
 ### AD-7 — The existing design tokens are the only visual vocabulary `[ADOPTED]`
 
@@ -150,12 +154,16 @@ flowchart LR
 | Errors | One status line per screen (`role="status"`) states the failure and the next action |
 | Commits | Conventional titles (`fix:`, `test:`, `docs:`, `chore:`), one concern each |
 
-## Hosting
+## Static deployment
 
 Vercel serves `docs/` from `main` as static files with no install or build step. The build
 command only checks that `index.html`, the data file and the Wasm engine exist. `vercel.json`
 holds the rewrites, the Wasm MIME type and security headers. Every pull request gets a
-preview, and a merge to `main` deploys production.
+preview, and a merge to `main` deploys production. A path that matches no rewrite and no file
+gets `docs/404.html` with a 404 status. `tests/web/smoke_live.mjs` checks a deployed copy.
+For offline caching, see [OFFLINE.md](OFFLINE.md). The optional server workspace and other
+baseline paths are in [SYSTEM_REFERENCE.md](SYSTEM_REFERENCE.md). Private imports never
+become rows in the published projection.
 
 ## Deferred
 

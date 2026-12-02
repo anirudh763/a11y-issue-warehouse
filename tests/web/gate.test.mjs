@@ -625,3 +625,31 @@ test('below 1200px rows stack, titles stay within four lines and nothing scrolls
     await page.close();
   }
 });
+
+test('stacked rows: at least four records on a 900px screen, title lines about 80 characters, at most four lines', async () => {
+  // 821 to 1199px: rows stack and there is room for a two-line record.
+  for (const width of [821, 960, 999, 1116, 1199]) {
+    const page = await open('/workbench?sample=all', { width, height: 900 });
+    const m = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('#rows tr')];
+      const titles = [...document.querySelectorAll('#rows .title-btn span')].map((s) => {
+        // Count characters per rendered line.
+        const lines = new Map(); const r = document.createRange();
+        const walk = document.createTreeWalker(s, NodeFilter.SHOW_TEXT);
+        for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+          for (let i = 0; i < t.length; i++) {
+            r.setStart(t, i); r.setEnd(t, i + 1); const b = r.getClientRects()[0]; if (!b) continue;
+            const top = Math.round(b.top); lines.set(top, (lines.get(top) || 0) + 1);
+          }
+        }
+        return { lines: lines.size, chars: Math.max(...lines.values()) };
+      });
+      return { visible: rows.filter((r) => r.getBoundingClientRect().bottom <= innerHeight).length,
+        chars: Math.max(...titles.map((t) => t.chars)), lines: Math.max(...titles.map((t) => t.lines)) };
+    });
+    assert.ok(m.visible >= 4, `${width}px: ${m.visible} records fit the first 900px screen, want at least 4`);
+    assert.ok(m.chars <= 90, `${width}px: a title line holds ${m.chars} characters, want about 80 (at most 90)`);
+    assert.ok(m.lines <= 4, `${width}px: a title runs ${m.lines} lines`);
+    await page.close();
+  }
+});

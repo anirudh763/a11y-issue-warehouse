@@ -139,10 +139,14 @@ mark {
   #facet-list { display:grid; grid-template-columns:1.25fr 1.5fr 1.25fr .8fr 1.3fr; gap:16px; }
   #facet-sample { display:block; }
 }
-/* Below 1400px the App column needs 16% so names like woocommerce-android only break at the hyphen. */
+/* From 1200 to 1399px: App 16% so woocommerce-android breaks only at its hyphen; State, Days and Comments wide enough to keep an 8px gap. */
 @media (min-width:1200px) and (max-width:1399px) {
-  #table th[data-key="title"] { width:39%; }
+  #table th[data-key="title"] { width:34%; }
   #table th[data-key="repo"] { width:16%; }
+  #table th[data-key="created"] { width:11%; }
+  #table th[data-key="state"] { width:10%; }
+  #table th[data-key="days"] { width:8%; }
+  #table th[data-key="comments"] { width:10%; }
 }
 @media (max-width:999px) {
   .shell { display:block; }

@@ -1,7 +1,7 @@
 {
   "app": "issue-warehouse",
   "appVersion": null,
-  "version": "2171a40445dc1cfb",
+  "version": "4f96afc6c34aaa31",
   "files": [
     {
       "path": "index.html",
@@ -18,8 +18,8 @@
     {
       "path": "routes.css",
       "mime": "text/css",
-      "bytes": 7435,
-      "sha256": "6739ba92a102e210ed3b9f401b375842f096e930f90d55cfe504b22de9cb9d7d"
+      "bytes": 7656,
+      "sha256": "f1dfea8e785d5057ec4da90b262c456c677f408727e22235c39896eb444219fe"
     },
     {
       "path": "dm-sans-variable.ttf",
@@ -72,8 +72,8 @@
     {
       "path": "explorer.css",
       "mime": "text/css",
-      "bytes": 24524,
-      "sha256": "918dda9276399d86fe0c9f666b53e591413d4135dd410a7d446dcfd5e7aa3bd9"
+      "bytes": 24596,
+      "sha256": "e65eee1ef541cc3573a9d0a36e6965a834f28bc0a9c08d58c95119cbf74ebb42"
     },
     {
       "path": "pwa.css",
@@ -114,8 +114,8 @@
     {
       "path": "explorer.js",
       "mime": "javascript",
-      "bytes": 57159,
-      "sha256": "d6e153f0fdf53f02a0567fa8cdbb21cbf804431e3da303e05069c9af1602a195"
+      "bytes": 57378,
+      "sha256": "420e005ab6eb74b2ee5f3cac2efba77ddfbb4737965ecea5a270ca00b69cd131"
     },
     {
       "path": "data/issues.json",

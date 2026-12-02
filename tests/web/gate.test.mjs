@@ -532,10 +532,18 @@ test('phone table: the Sort menu replaces the header strip; headers stay for scr
   await wide.close();
 });
 
+// Rows stay stacked below 1200px (results narrower than 904px); from 1200px they are a table.
+const TABLE_WIDTHS = [1116, 1160, 1199, 1200, 1250, 1300, 1399, 1400, 1440, 1920];
+const layoutAt = async (page, width) => {
+  const display = await page.$eval('#table thead', (t) => getComputedStyle(t).display);
+  assert.equal(display, width < 1200 ? 'block' : 'table-header-group', `${width}px: rows are ${width < 1200 ? 'stacked' : 'a table'}`);
+  return width >= 1200;
+};
+
 test('desktop headers keep a gap between labels in every sort state', async () => {
-  // 1000px stacks the rows (results narrower than 820px), so the header row only exists as a table from 1250px.
-  for (const width of [1250, 1440, 1920]) {
+  for (const width of TABLE_WIDTHS) {
     const page = await open('/workbench', { width });
+    if (!(await layoutAt(page, width))) { await page.close(); continue; } // stacked: no header row to measure
     for (const value of await page.$$eval('#sort option', (o) => o.map((x) => x.value))) {
       await page.selectOption('#sort', value);
       const touching = await page.$$eval('#table thead th', (ths) => {
@@ -555,6 +563,65 @@ test('desktop headers keep a gap between labels in every sort state', async () =
       });
       assert.deepEqual(touching, [], `${width}px sorted by ${value}`);
     }
+    await page.close();
+  }
+});
+
+test('table cells keep a gap between their values on every unstacked width', async () => {
+  for (const width of TABLE_WIDTHS) {
+    const page = await open('/workbench?sample=all', { width });
+    const table = await layoutAt(page, width);
+    const touching = !table ? [] : await page.$$eval('#rows tr', (rows) => rows.flatMap((tr) => {
+      const boxes = [...tr.cells].map((td) => {
+        const rects = [...td.querySelectorAll('*'), td].flatMap((n) => [...n.childNodes].filter((c) => c.nodeType === 3 && c.textContent.trim() && !c.parentElement.closest('.sr-only')))
+          .flatMap((t) => { const r = document.createRange(); r.selectNodeContents(t); return [...r.getClientRects()]; });
+        const icons = [...td.querySelectorAll('svg')].map((s) => s.getBoundingClientRect());
+        const all = [...rects, ...icons].filter((r) => r.width > 0);
+        return all.length ? { t: td.textContent.trim().slice(0, 20), l: Math.min(...all.map((r) => r.left)), r: Math.max(...all.map((r) => r.right)) } : null;
+      }).filter(Boolean);
+      const out = [];
+      for (let i = 1; i < boxes.length; i++) if (boxes[i].l - boxes[i - 1].r < 8) out.push(`${boxes[i - 1].t} / ${boxes[i].t}: ${Math.round(boxes[i].l - boxes[i - 1].r)}px`);
+      return out;
+    }));
+    assert.deepEqual([...new Set(touching)], [], `${width}px`);
+    // Inclusion basis words ("Comparison") wrap only at spaces.
+    const split = await page.$$eval('#rows td.c-evidence .ev', (evs) => evs.flatMap((ev) => {
+      const t = ev.firstChild; if (!t || t.nodeType !== 3) return [];
+      const r = document.createRange(); let top = null; const out = [];
+      for (let i = 0; i < t.length; i++) {
+        r.setStart(t, i); r.setEnd(t, i + 1); const b = r.getClientRects()[0]; if (!b) continue;
+        if (top !== null && b.top > top + 2 && !/\s/.test(t.textContent[i - 1])) out.push(`${t.textContent.slice(0, i)}|${t.textContent.slice(i)}`);
+        top = b.top;
+      }
+      return out;
+    }));
+    assert.deepEqual([...new Set(split)], [], `${width}px: inclusion basis breaks inside a word`);
+    await page.close();
+  }
+});
+
+test('narrowing to a phone while a header sort button has focus moves focus to the Sort menu', async () => {
+  const page = await open('/workbench', { width: 700, height: 812 });
+  await page.focus('#table th[data-key="comments"] button');
+  await page.setViewportSize({ width: 600, height: 812 });
+  await page.waitForFunction(() => !document.querySelector('#table thead button'));
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'sort');
+  await page.close();
+});
+
+test('below 1200px rows stack, titles stay within four lines and nothing scrolls sideways', async () => {
+  // 960 and 999px have no side menu, so the results are wider there than at 1199px.
+  for (const width of [960, 999, 1116, 1160, 1199]) {
+    const page = await open('/workbench?sample=all', { width });
+    assert.equal(await page.$eval('#table thead', (t) => getComputedStyle(t).display), 'block', `${width}px: rows are stacked`);
+    const lines = await page.$$eval('#rows .title-btn span', (spans) => spans.map((s) => {
+      const r = document.createRange(); r.selectNodeContents(s);
+      return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size;
+    }));
+    assert.ok(Math.max(...lines) <= 4, `${width}px: the longest title runs ${Math.max(...lines)} lines`);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${width}px: no sideways page scroll`);
+    const wrap = await page.$eval('.results .table-wrap', (w) => [w.scrollWidth, w.clientWidth]);
+    assert.ok(wrap[0] <= wrap[1], `${width}px: the records fit their region`);
     await page.close();
   }
 });

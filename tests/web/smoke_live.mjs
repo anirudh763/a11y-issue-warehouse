@@ -1,7 +1,8 @@
 // Smoke test of a hosted copy of docs/ (Vercel production, a preview, or `vercel dev`).
 //   WAREHOUSE_LIVE_URL=https://a11y-issue-warehouse.vercel.app node --test tests/web/smoke_live.mjs
 // Not part of the local gates: it needs the URL and network access. A protected preview
-// can be reached by also setting VERCEL_BYPASS to its automation bypass secret.
+// can be reached by also setting VERCEL_BYPASS to its automation bypass secret, or the test
+// can run against `node tests/web/vercel-mirror.mjs`, which serves docs/ per vercel.json.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';

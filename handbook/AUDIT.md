@@ -173,3 +173,35 @@ Fable reviewed main at 6bf1f40 and found two polish issues. Each fix has a test 
 | --- | --- | --- |
 | Stacked rows from 821 to 1199px were 134px tall, so only 3 fit on a 900px screen. | Inclusion basis joins the meta line. Row padding is 8px 12px and the gap is 2px 12px. Rows are now about 95px (122px where the meta line wraps, at 821px), and 4 to 5 fit. | C6, AD-7 |
 | Title lines held up to 128 characters at 999px. | In the stacked layout titles are capped at 60ch, which is about 80 characters in this face. No title runs over 4 lines. | AD-7 |
+
+## Council pass on the live site, `fix/explorer-council-pass`
+
+The four council personas, played by hand in the style of `bmad-party-mode` (BMAD is not installed here), each walked https://a11y-issue-warehouse.vercel.app at main 17875ba for their real jobs. Scripted walks recorded the evidence: Chromium, 390×844 for the phone and 1280 or 1440 wide for the others.
+
+| Job | Persona | What happened |
+| --- | --- | --- |
+| Find the issues for one app | Phone first-timer | Overview, Browse, Filters, tick Signal-Android: the count reads "58 … match". The checkbox sits at y 1241, and the first result at y 2618, **1377px further down**, past 14 other apps, Inclusion basis, State, labels and the year strip. Nothing on screen says where the results went. |
+| Compare two apps | Expert | Signal-Android and thunderbird-android selected together give one merged list of 93. The per-app split shows only as the facet counts (58 and 35), and Taxonomy merges them too. There is no side-by-side view. |
+| Share a filtered view | Keyboard and screen-reader user | 12 Tabs reach Copy link. Enter copies the exact URL, and the `role=status` region says "Link copied". No friction. |
+| Open an issue on GitHub | Keyboard and screen-reader user | Enter on a title focuses the issue H1, and one Tab reaches "Open #14924 on GitHub". No friction online. |
+| Use it offline | Maintainer | Help → Prepare offline → "Offline copy ready.". Offline, Browse with filters, the issue page and Export all work. But the issue page's main button, Open on GitHub, gives **no sign that it needs a connection**. |
+
+**Round table (abridged).**
+- 📱 **Phone first-timer:** "I tapped Signal, the number changed somewhere, and then I scrolled forever. Where did my results go?"
+- 🔬 **Expert:** "Mine's worse. I can't put two apps side by side at all. I'm reading facet counts like tea leaves."
+- ⌨️ **Keyboard user:** "Share and GitHub are clean for me. But the phone one bites screen-reader users too: after you tick a box, nothing takes you to the results."
+- 🛠️ **Maintainer:** "Offline is solid, except the one button we made primary on the issue page goes nowhere on a plane. Say so, don't hide it."
+- 🔬 **Expert:** "Fix the small two now. A comparison view is a real feature; don't sneak it in."
+
+### Top three frictions
+
+1. **Phone: the results are 1377px below the app you ticked.** *Fixed.* Below 1000px, the open filter panel ends in a **Show N results** button that stays in view while the panel scrolls (`position:sticky`). It closes the panel, moves focus to the results region and scrolls it to the top. Its count follows every filter. It is not the page's primary button. Tests: `tests/web/council.test.mjs` (fail on main).
+2. **Offline: Open on GitHub cannot work and does not say so.** *Fixed.* While the browser is offline, the issue page shows "GitHub needs a connection." next to the buttons. It hides again when the browser is back online. Test: `council.test.mjs`, "offline …" (fails on main).
+3. **Comparing two apps has no side-by-side view.** *Not fixed here; written up for the owner.* A comparison needs a design decision: a split count line, a per-app column in Taxonomy, or a two-column summary. It also needs a rule for what "compare" means with weak labels (AD-4: counts are of weak candidates, not verified bugs). Today the facet counts, the App A to Z sort and the per-app filter are the workaround.
+
+**Edge cases for the touched flows,** in `council.test.mjs`:
+- An empty filter result ("Show 0 results", then the empty-state message).
+- A malformed query (`app=%E0%A4%A&state=bogus&sort=nope:sideways`).
+- Back, forward and reload with app and state filters applied (counts match the SQL oracle).
+- Dark theme with reduced motion: axe clean, the button is at least 44px, and it has no transition.
+- Desktop: no button, because the band sits above the results.

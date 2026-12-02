@@ -95,3 +95,35 @@ The same scripted walks ran again on the branch head, plus the edge-case and liv
   1440px. Odd queries (`%`, a broken escape, `<script>`) render as text and match the oracle."
 - **Phone visitor.** "Still the same. The first issue starts at about 800px at 320 and 390px.
   That is C6, left to the owner."
+
+## Second pass, `fix/explorer-findability`
+
+The owner reopened C6 and added five findings from review. Each change has a failing-first
+test. The same scripted walks ran on the branch head (served by `tests/web/vercel-mirror.mjs`).
+Before and after captures are in `handbook/assets/explorer-findability/`.
+
+| Item | Finding | Change | Serves |
+| --- | --- | --- | --- |
+| (a) | On phones, Sort and Copy link stacked, so the first issue started at 802px (390) and 826px (320). | Sort and Copy link share one row. The button reads "Copy link". The copy status gets its own line under them. First issue now starts at 730px (390) and 754px (320). | C6, AD-7 |
+| (b) | Export said "1 issues ready to download" and "(1 issues)". Taxonomy said "1 issues". | Counts of one say "1 issue". | AD-6 |
+| (c) | Three apps showed as "android" in the App column. | Where repository names clash, the column shows the owner (`nextcloud`, `home-assistant`, `duckduckgo`). The full name stays in the facet list and the tooltip. Browse height at 1440px is unchanged (1911px). | C2, AD-7 |
+| (d) | The issue page's main button, "Export results", exported the whole list, not the issue. | "Open on GitHub" is the main action. The export button is secondary and reads "Export the list". | AD-6 |
+| (e) | Open facet lists were 132px scroll boxes showing about 2.5 of 15 apps. | Below 1000px every option shows in full and the lists are not tab stops. The desktop band shows four apps in a named, scrollable region. With filters open at 1440px, the first issue ends at 807px, inside the 900px budget. | C3, AD-7 |
+| (f) | Keep filters beside results on wide screens. | Not done. `gate.test.mjs` and DESIGN.md pin the filters as a band above full-width results. At 1250px the content is about 954px wide, so a 280px filter column would leave the results under the 820px table width and rows would stack. Left to the owner. | — |
+
+Not changed: the phone sort-header strip (93px). DESIGN.md pins "Sort headers become wrapping
+buttons". Hiding it with `display:none` drops the column headers, and visually hiding it leaves
+focusable buttons nobody can see.
+
+- **Phone visitor.** "Sort and Copy link sit side by side, both 44px tall. The first issue
+  starts at 730px at 390 and 754px at 320, with a 740px viewport. It is just under the fold
+  at 320. Opening Filters shows all 15 apps with no box to scroll inside."
+- **Expert.** "The App column tells the three Android repositories apart. Deep links,
+  reload, Back and Forward, a 500-character query and malformed parameters behave as
+  before."
+- **Keyboard user.** "22 Tab presses still reach the first result. On a phone, an open
+  filter list is no longer a tab stop that claims to scroll. On desktop, the App list is
+  still a named region that scrolls with End. Reduced motion leaves no animated elements."
+- **Maintainer.** "Each item has a test that failed on `origin/main`. The only changed test
+  string is the Copy link name in the unused `tests/web/workbench-layout.cjs`. Item (f) is a
+  layout decision for the owner."

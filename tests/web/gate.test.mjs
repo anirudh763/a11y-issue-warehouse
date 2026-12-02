@@ -531,3 +531,30 @@ test('phone table: the Sort menu replaces the header strip; headers stay for scr
   assert.equal(await wide.$$eval('#table thead button', (b) => b.filter((x) => x.tabIndex >= 0).length), 6, 'desktop keeps the sort headers');
   await wide.close();
 });
+
+test('desktop headers keep a gap between labels in every sort state', async () => {
+  // 1000px stacks the rows (results narrower than 820px), so the header row only exists as a table from 1250px.
+  for (const width of [1250, 1440, 1920]) {
+    const page = await open('/workbench', { width });
+    for (const value of await page.$$eval('#sort option', (o) => o.map((x) => x.value))) {
+      await page.selectOption('#sort', value);
+      const touching = await page.$$eval('#table thead th', (ths) => {
+        // Label glyphs plus the sort arrow: the button's content edges, found from its text and padding.
+        const boxes = ths.map((th) => {
+          const b = th.querySelector('button') || th; const cs = getComputedStyle(b);
+          const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect();
+          // The sort arrow is a ::after glyph, so measure it with the button's font plus the 4px gap.
+          const c = document.createElement('canvas').getContext('2d'); c.font = cs.font;
+          const arrow = th.hasAttribute('aria-sort') ? c.measureText('\u2193').width + parseFloat(cs.columnGap || 0) : 0;
+          // The arrow follows the label; in a right-aligned header it pushes the label left, which t.left already shows.
+          return { t: th.textContent.trim(), left: t.left, right: Math.min(t.right + arrow, th.getBoundingClientRect().right - parseFloat(cs.paddingRight)) };
+        });
+        const out = [];
+        for (let i = 1; i < boxes.length; i++) if (boxes[i].left - boxes[i - 1].right < 8) out.push(`${boxes[i - 1].t} / ${boxes[i].t}: ${Math.round(boxes[i].left - boxes[i - 1].right)}px`);
+        return out;
+      });
+      assert.deepEqual(touching, [], `${width}px sorted by ${value}`);
+    }
+    await page.close();
+  }
+});

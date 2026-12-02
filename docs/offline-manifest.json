@@ -1,7 +1,7 @@
 {
   "app": "issue-warehouse",
   "appVersion": null,
-  "version": "04ce286355b87b74",
+  "version": "b6a08042e11af0c2",
   "files": [
     {
       "path": "index.html",
@@ -19,7 +19,7 @@
       "path": "routes.css",
       "mime": "text/css",
       "bytes": 7189,
-      "sha256": "58ccbd3a97156e0bef690ca7c747acd4ec717cab5710ac855634ae5bfc91fe8d"
+      "sha256": "10d43a5752883f6b603a9224f94db2887c55600f5cba18da541409d510e1c5a3"
     },
     {
       "path": "dm-sans-variable.ttf",
@@ -72,8 +72,8 @@
     {
       "path": "explorer.css",
       "mime": "text/css",
-      "bytes": 24450,
-      "sha256": "047f49077d75d741275c7703f912811cea1041cfc487b3c986a556680929e3d4"
+      "bytes": 24524,
+      "sha256": "918dda9276399d86fe0c9f666b53e591413d4135dd410a7d446dcfd5e7aa3bd9"
     },
     {
       "path": "pwa.css",

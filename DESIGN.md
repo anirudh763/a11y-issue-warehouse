@@ -75,8 +75,9 @@ the earlier shared 216px rail. WCAG 2.2 AA takes priority.
   table roles. Sort headers become wrapping buttons. All seven data columns remain present.
   (At 820 to 903px of results a seven-column table ran 38% of titles past four lines, so the
   table starts at 1200px, where its column widths are tuned.)
-  At 640px and below the header strip is visually hidden and its buttons leave the Tab order,
-  because the Sort menu offers every column's sort; the column headers stay for screen readers.
+  At 640px and below the header strip is visually hidden and its headers are plain text, not
+  buttons, because the Sort menu offers every column's sort; the column headers stay for screen
+  readers.
 - Text zoom, long titles, empty results, loading and data errors use the same composition;
   no content is clipped to fit a screenshot.
 

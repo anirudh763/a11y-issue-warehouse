@@ -90,6 +90,7 @@
       : `${result.reason}${result.quarantine.length ? ` (${result.quarantine.length} row${result.quarantine.length === 1 ? '' : 's'} quarantined)` : ''}. Trusted SQL and exports are disabled.`;
     syncQueryControls();
     $('split-run').disabled = !verified || busy;
+    $('sql-retry').hidden = verified;
     $('sql-quarantine').hidden = result.quarantine.length === 0;
     $('sql-quarantine').replaceChildren(...result.quarantine.slice(0, 50).map((item) => {
       const li = document.createElement('li'); li.textContent = `Row ${item.row}: ${item.reason}`; return li;

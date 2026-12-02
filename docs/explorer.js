@@ -41,6 +41,7 @@
   let dataHash = null;
   let issues = [];
   let facetDefs = [];
+  let appLabel = new Map(); // repo -> App column text: the repo name, or the owner where names clash
   let state = null;
   let view = [];
   let labelFind = '';
@@ -112,6 +113,9 @@
   function buildFacetDefs() {
     const years = [...new Set(issues.map((i) => i.year))].sort();
     const labels = new Set(issues.flatMap((i) => i.labels));
+    const short = (full) => full.split('/')[1].toLowerCase();
+    appLabel = new Map(data.repos.map((r) => [r.name,
+      r.name.split('/')[data.repos.filter((o) => short(o.name) === short(r.name)).length > 1 ? 0 : 1]]));
     facetDefs = [
       { key: 'app', title: 'App', values: data.repos.map((r) => [r.name, r.name]).sort((a, b) => a[0].localeCompare(b[0], 'en', { sensitivity: 'base' })), get: (i) => [i.repo] },
       { key: 'category', title: 'Inclusion basis', values: CATEGORIES, get: (i) => i.cats },
@@ -397,7 +401,7 @@
           }),
           el('a', { class: 'title-btn', href: issueURL(issue), 'data-route': 'issue', 'data-idx': String(issue.idx) },
             el('span', null, highlightedTitle(issue.title))))),
-      cell({ class: 'c-app' }, el('span', { title: issue.repo, text: name })),
+      cell({ class: 'c-app' }, el('span', { title: issue.repo, text: appLabel.get(issue.repo) || name })),
       cell({ class: `c-state ${issue.state}` }, stateIcon(issue.state), el('span', { text: issue.state === 'open' ? 'Open' : 'Closed' })),
       cell({ class: 'c-date' }, key('Opened'), el('time', { datetime: issue.created, text: day(issue.created) })),
       cell({ class: 'num' }, key('Days to close'), issue.days === null

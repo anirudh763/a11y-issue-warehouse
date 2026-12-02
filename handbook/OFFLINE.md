@@ -33,6 +33,6 @@ Optional checklist state uses app/schema/profile IDs; guest progress is separate
 
 Rebuild after every public asset change with `node scripts/build-pwa.cjs`. The offline version includes file digests and the worker template. Run `npm --prefix tests/web run test:pwa` (Playwright's Chromium, or set `CHROME_PATH` to another executable). It serves `docs/` at the root, opens Help, presses Prepare offline and waits for `Offline copy ready.`, then checks updates, eviction and offline exports with a real service worker. CI does not run it.
 
-The local profile, sharing and feedback rows above describe `product.js` and `pwa.js`, which `docs/index.html` no longer loads, so `test:pwa` no longer covers them.
+The local profile, feedback and sharing notes above describe `product.js` and `pwa.js`, which `docs/index.html` no longer loads, so `test:pwa` no longer covers them.
 
 Physical-device installation, on-screen keyboard behavior and store eligibility require separate device verification.

@@ -448,10 +448,14 @@
   }
 
   function render(resetPage = true) {
+    // Below 1000px an open filter panel holds still on screen while chips above it come and go.
+    const sheet = $('facets').open && matchMedia('(max-width:999px)').matches;
+    const before = sheet ? $('facets').getBoundingClientRect().top : 0;
     renderFacets();
     renderTimeline();
     renderChips();
     renderResults(resetPage);
+    if (sheet) scrollBy(0, $('facets').getBoundingClientRect().top - before);
     if (route === 'taxonomy') renderTaxonomy();
     syncCohortLinks();
     const notice = $('query-status');
@@ -955,6 +959,11 @@
     };
     phone.addEventListener('change', headerMode);
     headerMode();
+    // Below 1000px an opened filter panel moves to the top of the screen, so its options and the
+    // Show results button under them are all in view.
+    $('facets').addEventListener('toggle', () => {
+      if ($('facets').open && matchMedia('(max-width:999px)').matches) $('facets').scrollIntoView({ block: 'start' });
+    });
     $('facets-done').addEventListener('click', () => {
       $('facets').open = false;
       $('results').focus();

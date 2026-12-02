@@ -283,10 +283,12 @@ dialog.sheet[open]{display:flex;flex-direction:column;gap:8px}
   .timeline-wrap h2 span{display:inline}
   .timeline-alt{margin-top:4px}
 }
-/* Below 1000px the open filter panel is long; a button that stays in view jumps to the results. */
+/* Below 1000px the open filter panel is long. Its options scroll inside a screen-high body, and the
+   Show results button sits under that body, so it is in view with the options and covers none of them. */
 .facets-done{display:none}
 @media (max-width:999px){
-  .facets[open] .facets-done{display:flex;position:sticky;bottom:12px;width:100%;justify-content:center;min-height:44px;margin-top:12px;background:var(--bg);transition:none}
+  .facets[open] .facets-body{max-height:calc(100dvh - 160px);overflow-y:auto;overscroll-behavior:contain}
+  .facets[open] .facets-done{display:flex;width:100%;justify-content:center;min-height:44px;margin-top:12px;transition:none}
 }
 @media (max-width:640px){
   main{padding:20px 16px 40px}

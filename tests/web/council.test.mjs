@@ -65,6 +65,22 @@ test('phone, dark, reduced motion: the open panel and its button pass axe and do
   await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   await page.click('#facets > summary');
   assert.deepEqual(await axe(page), []);
+  // The button stays in view as the panel scrolls; at no scroll position may it cover a checkbox or radio.
+  const [top, bottom] = await page.$eval('#facets', (f) => [f.getBoundingClientRect().top + scrollY, f.getBoundingClientRect().bottom + scrollY]);
+  for (let y = Math.max(0, top - 400); y < bottom; y += 37) {
+    await page.evaluate((v) => { window.scrollTo(0, v); document.querySelector('.facets-body').scrollTop = v; }, y);
+    const covered = await page.evaluate(() => {
+      const b = document.querySelector('#facets-done').getBoundingClientRect();
+      const body = document.querySelector('.facets-body').getBoundingClientRect();
+      return [...document.querySelectorAll('#facets input, #facets .facets-body button')].filter((i) => {
+        const r = i.getBoundingClientRect();
+        // Only the part the panel body does not clip away can sit under the button.
+        const top = Math.max(r.top, body.top), bottom = Math.min(r.bottom, body.bottom);
+        return bottom > top && bottom > b.top && top < b.bottom && r.right > b.left && r.left < b.right;
+      }).map((i) => i.id || i.textContent.trim());
+    });
+    assert.deepEqual(covered, [], `scrolled to ${y}: the button covers ${covered.join(', ')}`);
+  }
   const box = await page.locator('#facets-done').boundingBox();
   assert.ok(box.height >= 44, '44px target');
   assert.equal(await page.$eval('#facets-done', (b) => getComputedStyle(b).transitionDuration), '0s');

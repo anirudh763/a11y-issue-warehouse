@@ -121,8 +121,6 @@ h2.sub{font-size:1rem;margin:0 0 8px}
 .facets>summary::before{content:"−";font-size:1.125rem}
 .facets:not([open])>summary::before{content:"+"}
 .facets>summary::-webkit-details-marker{display:none}
-.facet-help{font-size:.8125rem;font-weight:400}
-.facets:not([open]) .facet-help{display:none}
 #facet-list{display:flex;flex-wrap:wrap;gap:12px 20px}
 .facet{border:0;margin:0;padding:0;min-width:0;flex:1 1 150px}
 #facet-sample{flex:1.1 1 380px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}

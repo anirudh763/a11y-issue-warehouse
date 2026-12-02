@@ -146,6 +146,7 @@
       $('split-run').disabled = !verified;
       document.querySelectorAll('[data-sql-export]').forEach((b) => { b.disabled = !verified || !queryReady; });
       document.querySelectorAll('[data-split-export]').forEach((b) => { b.disabled = !verified || !splitReady; });
+      refocus(request.opener);
       if (message.type === 'error') request.reject(new Error(message.error));
       else request.resolve(message.result);
     });
@@ -154,6 +155,7 @@
 
   function failWorker(reason) {
     if (worker) worker.terminate(); worker = null;
+    const opener = active?.opener;
     if (active) { clearTimeout(active.timer); active.reject(new Error(reason)); active = null; }
     busy = false;
     $('sql-cancel').disabled = true;
@@ -162,6 +164,14 @@
     queryReady = false; splitReady = false; savedResult=null;savedSplit=null;
     clearResults(reason);
     $('split-status').textContent = reason;
+    refocus(opener);
+  }
+
+  // A busy operation disables the button that started it, which drops keyboard focus to the page.
+  // When it ends, focus goes back to that button if nothing else took it.
+  function refocus(opener) {
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (lost && opener?.isConnected && !opener.disabled) opener.focus();
   }
 
   function request(type, data) {
@@ -180,7 +190,7 @@
     return new Promise((resolve, reject) => {
       const ownedWorker=worker;
       const timer = setTimeout(() => {if(worker===ownedWorker&&active?.id===id)failWorker('The worker deadline expired. It was stopped; retry to start a fresh engine.');}, timeout);
-      active = { id, timer, resolve, reject };
+      active = { id, timer, resolve, reject, opener: document.activeElement };
       worker.postMessage({ id, type, ...data, rows: M.sqlProjection(rows), provenance });
     });
   }
@@ -197,7 +207,7 @@
       return row;
     }));
     $('sql-result-status').textContent = result.rows.length
-      ? `${result.rows.length} rows shown (${result.fields.length} columns). Results stop at ${500} rows.`
+      ? `${result.rows.length} rows shown (${result.fields.length} columns). At most 500 rows can be shown.`
       : `0 rows. Columns: ${result.fields.join(', ') || 'none'}.`;
     document.querySelectorAll('[data-sql-export]').forEach((b) => { b.disabled = !verified; });
     queryReady = true;

@@ -1,13 +1,13 @@
 {
   "app": "issue-warehouse",
   "appVersion": null,
-  "version": "a5e59e2a41eb5bc0",
+  "version": "e8a1f44a0c2fd53b",
   "files": [
     {
       "path": "index.html",
       "mime": "text/html",
-      "bytes": 49069,
-      "sha256": "68150432298a8a0316acabc2026f0fd6bd97ab94ba8bab653bf6c3ee330f568a"
+      "bytes": 49231,
+      "sha256": "3951cdef74fab8cfe4f167ca13d3386c63a62cafc3d9ed1be393cd6573455a0b"
     },
     {
       "path": "canonical.js",
@@ -96,8 +96,8 @@
     {
       "path": "sql-workbench.js",
       "mime": "javascript",
-      "bytes": 18918,
-      "sha256": "562138757ea73702b7e29efdee7c68972077c8ac0303fadbc367b148b5f63b51"
+      "bytes": 19406,
+      "sha256": "f80bdf5b1ca141d9c63507d22092b533d36cf1443c79339dcee39f3f0f9a65ca"
     },
     {
       "path": "sql-worker.js",

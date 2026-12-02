@@ -1,13 +1,13 @@
 {
   "app": "issue-warehouse",
   "appVersion": null,
-  "version": "634cc7ca80987c61",
+  "version": "f98b6523ee284a99",
   "files": [
     {
       "path": "index.html",
       "mime": "text/html",
-      "bytes": 48934,
-      "sha256": "302c27d7da6dc8c2b8d2702b103b84c5acd3c29b407218163f180ca4d3a02ad4"
+      "bytes": 48843,
+      "sha256": "c6ee0217266855f36f46ef5655f1998fea016d1ce84e11c4b5e5b96327178678"
     },
     {
       "path": "canonical.js",
@@ -18,8 +18,8 @@
     {
       "path": "routes.css",
       "mime": "text/css",
-      "bytes": 6839,
-      "sha256": "ca2f72ddc5e386846dc9549896b52beabd7514ffa0396bf9d2377b81dc395a94"
+      "bytes": 7007,
+      "sha256": "d332eaa5412e5a1ef045fc69867407bb6601d18b5c60d68bfe0a10c8cb98ad4c"
     },
     {
       "path": "dm-sans-variable.ttf",
@@ -72,8 +72,8 @@
     {
       "path": "explorer.css",
       "mime": "text/css",
-      "bytes": 23634,
-      "sha256": "86bc2b88f4699682763a82b5742b9d20fe5d7dbf62a19e3ca293420293c5256b"
+      "bytes": 23542,
+      "sha256": "fe0cc4d6b9e8fe7471f89519f52f76fe0b2d1ec8834e5e745e8c11da1df8f05b"
     },
     {
       "path": "pwa.css",
@@ -96,8 +96,8 @@
     {
       "path": "sql-workbench.js",
       "mime": "javascript",
-      "bytes": 18880,
-      "sha256": "21c24a8fba40d07cbb85b9c8d0b0215d0fc57a9b6a53d697f21a6e002e3589a1"
+      "bytes": 18918,
+      "sha256": "562138757ea73702b7e29efdee7c68972077c8ac0303fadbc367b148b5f63b51"
     },
     {
       "path": "sql-worker.js",

@@ -117,6 +117,8 @@ mark {
 .taxonomy-grid h2 { margin-top:0; }
 .taxonomy-labels { max-height:540px; overflow:auto; }
 .taxonomy-grid th { white-space:normal; overflow-wrap:anywhere; }
+.taxonomy-grid tbody th { background:none; color:var(--fg); font-size:1em; }
+.taxonomy-grid tbody th, .taxonomy-grid tbody td { vertical-align:middle; }
 .taxonomy-grid td { font-variant-numeric:tabular-nums; }
 .taxonomy-grid th:last-child, .taxonomy-grid td:last-child { width:4.5rem; white-space:nowrap; text-align:right; }
 .taxonomy-grid a { display:inline-flex; align-items:center; min-height:44px; }

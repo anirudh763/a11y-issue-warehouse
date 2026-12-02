@@ -970,7 +970,12 @@
       $('results').scrollIntoView({ block: 'start' });
     });
     // Offline, the issue's GitHub link cannot open; say so while it is true.
-    const net = () => { $('d-offline').hidden = navigator.onLine; };
+    // A polite live region that stays in the page: its text changes, so the change is announced.
+    const net = () => {
+      $('d-offline').textContent = navigator.onLine ? '' : 'GitHub needs a connection.';
+      if (navigator.onLine) $('d-link').removeAttribute('aria-describedby');
+      else $('d-link').setAttribute('aria-describedby', 'd-offline');
+    };
     addEventListener('online', net);
     addEventListener('offline', net);
     net();

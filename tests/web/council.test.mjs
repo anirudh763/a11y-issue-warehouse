@@ -22,6 +22,9 @@ test('phone: after ticking an app, one button in view shows its results', async 
   await page.click('#facets-done');
   assert.equal(await page.getAttribute('#facets', 'open'), null, 'the filter panel closes');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'results');
+  // WCAG 2.4.7: the region that took focus shows a ring.
+  const ring = await page.$eval('#results', (r) => { const c = getComputedStyle(r); return { style: c.outlineStyle, width: parseFloat(c.outlineWidth), shadow: c.boxShadow }; });
+  assert.ok((ring.style !== 'none' && ring.width >= 2) || ring.shadow !== 'none', `the focused results region shows a ring: ${JSON.stringify(ring)}`);
   assert.ok(await page.$eval('#results', (r) => r.getBoundingClientRect().top) < 200, 'the results are at the top of the screen');
   assert.deepEqual(page.errors, []);
   await page.close();
@@ -53,8 +56,17 @@ test('phone: Show results with no matches, back, forward and reload keep the fil
 
 test('phone: a malformed query still gets a working Show results button', async () => {
   const page = await open('/workbench?app=%E0%A4%A&state=bogus&sort=nope:sideways', { width: 390, height: 844 });
+  // Every part of the query is bad, so none is applied: the default view, a notice, and a clean URL.
+  const n = expected('').toLocaleString('en-US');
+  assert.equal(await page.evaluate(() => location.pathname + location.search), '/workbench', 'the bad query is dropped from the URL');
+  assert.match(await page.textContent('#query-status'), /An unsupported filter was removed/);
+  assert.equal(await page.isVisible('#query-status'), true);
+  assert.deepEqual(await page.$$eval('#facets input:checked', (els) => els.map((i) => `${i.name}=${i.value}`)), ['f-sample=a11y'], 'only the default sample is ticked');
+  assert.equal(await page.$$eval('#facet-app input:checked, #facet-state input:checked', (els) => els.length), 0, 'no app or state filter is applied');
+  assert.equal(await page.inputValue('#sort'), 'created:desc', 'the sort falls back to newest first');
+  assert.match(await page.textContent('#count'), new RegExp(`\\b${n}\\b`), 'the visible count is the whole default sample');
   await page.click('#facets > summary');
-  assert.match((await page.textContent('#facets-done')).trim(), /^Show [\d,]+ results?$/);
+  assert.equal((await page.textContent('#facets-done')).trim(), `Show ${n} results`);
   assert.deepEqual(page.errors, []);
   await page.close();
 });
@@ -96,14 +108,38 @@ test('desktop: the filter band needs no Show results button', async () => {
   await page.close();
 });
 
+test('phone: a wheel at the end of the filter options scrolls the page on', async () => {
+  const page = await open('/workbench', { width: 390, height: 844 });
+  await page.click('#facets > summary');
+  await page.$eval('.facets-body', (b) => { b.scrollTop = b.scrollHeight; });
+  const box = await page.locator('.facets-body').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const before = await page.evaluate(() => scrollY);
+  for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, 400); await page.waitForTimeout(100); }
+  await page.waitForFunction((y) => scrollY > y, before, { timeout: 2000 }).catch(() => {});
+  assert.ok(await page.evaluate(() => scrollY) > before, 'the page scrolls on once the options end');
+  await page.close();
+});
+
 test('offline: the issue page says GitHub needs a connection, and stops saying it when back online', async () => {
   const page = await open('/issue/AntennaPod/AntennaPod/7139', { width: 1280 });
   await page.waitForSelector('#d-record:not([hidden])');
+  // The note is a polite live region that is always in the page, so a change in its text is announced.
+  assert.equal(await page.getAttribute('#d-offline', 'role'), 'status');
   assert.equal(await page.isVisible('#d-offline'), false);
+  assert.equal(await page.getAttribute('#d-link', 'aria-describedby'), null);
   await page.context().setOffline(true);
-  await page.waitForSelector('#d-offline:not([hidden])');
-  assert.match(await page.textContent('#d-offline'), /GitHub needs a connection/);
+  await page.waitForFunction(() => /GitHub needs a connection/.test(document.getElementById('d-offline').textContent));
+  assert.equal(await page.isVisible('#d-offline'), true);
+  assert.equal(await page.getAttribute('#d-link', 'aria-describedby'), 'd-offline', 'the link is described by the note');
+  const cdp = await page.context().newCDPSession(page);
+  const { root } = await cdp.send('DOM.getDocument');
+  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#d-link' });
+  const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false });
+  assert.match(nodes[0].description?.value || '', /GitHub needs a connection/, 'a screen reader hears the note with the link');
   await page.context().setOffline(false);
-  await page.waitForSelector('#d-offline[hidden]', { state: 'attached' });
+  await page.waitForFunction(() => document.getElementById('d-offline').textContent === '');
+  assert.equal(await page.isVisible('#d-offline'), false);
+  assert.equal(await page.getAttribute('#d-link', 'aria-describedby'), null);
   await page.close();
 });

@@ -69,5 +69,23 @@ test checks the deployed site."
    the fold at 320 and 390px. This is a layout decision, so it is left to the owner. See the
    open item below.
 
-Items 1 to 5 are planned for `fix/explorer-usable`. Item 6 is not changed. Moving the share
+Items C1 to C5 are addressed in `fix/explorer-usable`. C6 is not changed. Moving the share
 control or reordering Overview changes the DESIGN.md layout, so the owner decides.
+
+## Council review of the finished branch
+
+The same scripted walks ran again on the branch head, plus the edge-case and live smoke tests.
+
+- **Keyboard user.** "`/no-such-page` has an H1 'Page not found', a main landmark, a home
+  link and a Browse issues button. axe passes at 320px in dark mode with reduced motion. The
+  second Tab reaches Browse, and Enter opens it. After the skip link, Tab reaches a result,
+  and Enter focuses the record heading."
+- **Maintainer.** "Unknown paths and missing data both return 404, and only page paths get
+  the not-found page. `/data/issues.json` is still 200 JSON. The use-case walk and the edge
+  tests fail on `origin/main` and pass here. The smoke test fails on production only at the
+  not-found check."
+- **Expert.** "App names stay whole at 1250, 1440 and 1920px. At 1250px they wrap after a
+  hyphen. The headers no longer touch, and the table has no sideways scroll at 1000, 1250 or
+  1440px. Odd queries (`%`, a broken escape, `<script>`) render as text and match the oracle."
+- **Phone visitor.** "Still the same. The first issue starts at about 800px at 320 and 390px.
+  That is C6, left to the owner."

@@ -215,3 +215,44 @@ The four council personas, played by hand in the style of `bmad-party-mode` (BMA
 - Back, forward and reload with app and state filters applied (counts match the SQL oracle).
 - Dark theme with reduced motion: axe clean, the button is at least 44px, and it has no transition.
 - Desktop: no button, because the band sits above the results.
+
+## Council pass on the other pages, `fix/pages-council-pass`
+
+The same four personas, played by hand in the style of `bmad-party-mode`, walked the pages other than Browse on https://a11y-issue-warehouse.vercel.app at main 8cd9bbb: SQL, the issue page, Taxonomy and Export (the research catalogue), Help, and the 404 page. Scripted Chromium walks recorded the evidence, at 1280×900 and 390×844.
+
+| Job | Persona | What happened |
+| --- | --- | --- |
+| Check a number in the paper with SQL | Expert | Help says 1,187 accessibility candidates and 1,290 comparison issues. `SELECT sample, COUNT(*) … GROUP BY sample` returns 1187, 1290 and 166, so the numbers agree. On success the status says "Results stop at 500 rows", which reads as if rows were cut off. They were not: a query over 500 rows is refused with "Result exceeds 500 rows. Add a smaller LIMIT." |
+| Run and fix a query by keyboard | Keyboard and screen-reader user | Tab to Run, press Enter. Run is disabled while the query runs, so **focus drops to `<body>`** after every run: on a result, an empty query or an invalid one, and the same happens with the presets. The next Tab starts again from the top of the page. The result itself is announced, because its status is `role=status`. |
+| Cite one issue | Expert | `/issue/AntennaPod/AntennaPod/7139` shows the title, state, dates, comments and a GitHub link. There is no citation text, and **the page does not say which snapshot the record comes from** (2026-11-11 is only on SQL and Help). A citation has to be assembled by hand from three places. |
+| Find out how the data was collected | Phone first-timer | Help → "How the samples are built" says it plainly: 15 apps, a GitHub Search API snapshot from 2026-11-11, and the exact query. No horizontal scroll at 390px on Taxonomy, Export, Help, the issue page or SQL. No friction. |
+| Recover from a bad link | Maintainer | `/sqll` (a mistyped `/sql`) gets a real 404, but **the only way on is "Browse issues"**. There is no route back to SQL or Help, and the 404 page has no header menu. An issue id that is not in the snapshot gets "Issue not found" and a Back link; that is fine. |
+
+**Round table (abridged).**
+- ⌨️ **Keyboard user:** "Every time I run a query I'm thrown back to the top. That's the worst one: it happens on every single run."
+- 🔬 **Expert:** "The numbers check out, but 'Results stop at 500' made me doubt my own count for a second. And I can't cite an issue without opening Help to find the snapshot date."
+- 🛠️ **Maintainer:** "Someone mistypes /sql and we offer them Browse. Give them the four places they could have meant."
+- 📱 **Phone first-timer:** "Help answered my question first time. Leave it alone."
+- 🔬 **Expert:** "A citation format is a decision for the owner: which style, and whether it names the snapshot hash. Write it up, don't guess."
+
+### Top three frictions
+
+1. **SQL by keyboard: focus drops to the page after every run.** *Fixed.* A busy operation disables the button that started it. Now, when the operation ends (a result, an error, or the worker deadline), focus goes back to that button if nothing else took it. The fix is in the one `request()` path that queries, presets, splits and exports share. Tests: `tests/web/pages.test.mjs`, which fails on main.
+2. **A bad link offers only Browse.** *Fixed* (C1, AD-5). The 404 page and the in-app not-found screen keep the one primary button, Browse issues, and add plain links to Overview, SQL and Help (AD-6). Test: `tests/web/pages.test.mjs`, which fails on main.
+3. **An issue cannot be cited from its page.** *Written up for the owner.* The page needs the snapshot date and a citation line with a copy button. The format is a decision: which citation style, whether to name the snapshot hash, and how to word the weak-label caveat (AD-4). Until then, the issue URL plus "snapshot 2026-11-11" from Help is the citation.
+
+Also fixed: the success status now reads "N rows shown (M columns). At most 500 rows can be shown." instead of "Results stop at 500 rows", which suggested rows were cut off.
+
+Also written up, not changed:
+- **A SQL check cannot be shared.** The query is kept in the tab but is not in the URL, so a reviewer cannot open the same check. Putting SQL in a URL needs a size and safety rule (AD-3).
+- **No keyboard shortcut to run.** Ctrl/Cmd+Enter in the query box does nothing. That is common in SQL tools, but it is a new convention for this site.
+- **No user query reaches the 12-second deadline.** The grammar refuses every slow query the council tried (cross joins, `range()`, recursive CTEs, `md5`). The deadline path is tested with a stand-in worker that never answers one marked query.
+
+### Edge cases (all in `tests/web/pages.test.mjs`)
+
+- **Empty or invalid SQL:** the exact messages, no rows, exports disabled, and focus stays on Run.
+- **A very long result:** without a LIMIT, the query is refused with "Add a smaller LIMIT"; with LIMIT 500, all 500 rows show and the page does not scroll sideways.
+- **A query that times out:** "The worker deadline expired…", Cancel is offered while it runs, focus returns to Run, and the next query runs on a fresh engine.
+- **Copying a result:** selecting the table and pressing Ctrl/Cmd+C gives tab-separated text whose numbers match the SQL oracle.
+- **An issue id that does not exist:** the "Issue not found" title and message, no empty record or GitHub link, and Back reaches Browse.
+- **Back and forward across pages:** SQL → Help → an issue and back again keep each page's title and content, and the typed query.

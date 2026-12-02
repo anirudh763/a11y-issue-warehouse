@@ -873,6 +873,10 @@
       else if (t.checked) state[t.dataset.facet].add(t.value);
       else state[t.dataset.facet].delete(t.value);
       render();
+      if ($('facets').open && matchMedia('(max-width:999px)').matches) {
+        const overflow = $('facets-done').getBoundingClientRect().bottom - innerHeight;
+        if (overflow > 0) scrollBy(0, Math.ceil(overflow));
+      }
       writeURL(true);
     });
     $('facet-list').addEventListener('input', (e) => {

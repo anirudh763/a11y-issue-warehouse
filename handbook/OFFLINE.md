@@ -17,7 +17,7 @@ These notes cover the main-branch explorer and its legacy local features. The se
 
 `docs/offline-manifest.json` enumerates actual public assets, sizes and SHA-256. Each required response must have the expected MIME, successful status and digest before the worker installs. No HTML fallback is returned for code, Wasm, worker or API requests. Cache-first reads stay on the installed build; cache misses fetch only matching bytes. No arbitrary URL, authenticated response, private capture/report, bearer token or generated export is cached.
 
-The worker scope follows the served directory. On Vercel it is the app’s root, `/`. The prior GitHub Pages deployment used the project path `/a11y-issue-warehouse/`, and the loopback regression still exercises a project subdirectory.
+The worker scope follows the served directory. On Vercel it is the app’s root, `/`. The prior GitHub Pages deployment used the project path `/a11y-issue-warehouse/`. The loopback regression now serves `docs/` at the root, as Vercel does.
 
 An update waits. Review update requires explicit saved/exported-work confirmation. Other open app tabs block acceptance. Controller change reloads only after that action. Failed installation deletes only its incomplete candidate cache; existing releases, saved work and other apps are preserved. Old version caches are retained until explicit Clear this app’s offline copy; storage therefore grows by a build’s public-asset size per successful release. Use the scoped clear action to reclaim storage after exporting work. Browser eviction can remove cached assets regardless of readiness previously shown.
 
@@ -31,6 +31,8 @@ Optional checklist state uses app/schema/profile IDs; guest progress is separate
 
 ## Build and verification
 
-Rebuild after every public asset change with `node scripts/build-pwa.cjs`. The offline version includes file digests and the worker template. Run `node tests/web/pwa-launch.cjs` with Playwright's Chromium or set `CHROME_PATH` to another executable. The tests use real service workers under the project subdirectory and real local engines.
+Rebuild after every public asset change with `node scripts/build-pwa.cjs`. The offline version includes file digests and the worker template. Run `npm --prefix tests/web run test:pwa` (Playwright's Chromium, or set `CHROME_PATH` to another executable). It serves `docs/` at the root, opens Help, presses Prepare offline and waits for `Offline copy ready.`, then checks updates, eviction and offline exports with a real service worker. CI does not run it.
+
+The local profile, sharing and feedback rows above describe `product.js` and `pwa.js`, which `docs/index.html` no longer loads, so `test:pwa` no longer covers them.
 
 Physical-device installation, on-screen keyboard behavior and store eligibility require separate device verification.

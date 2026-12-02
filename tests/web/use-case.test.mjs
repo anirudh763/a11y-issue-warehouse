@@ -122,6 +122,9 @@ for (const { width, scheme } of [{ width: 1440, scheme: 'light' }, { width: 390,
     assert.equal((await page.textContent('#d-title')).trim(), title);
     assert.match(await page.getAttribute('#d-link', 'href'), /^https:\/\/github\.com\/[^/]+\/[^/]+\/issues\/\d+$/);
     assert.ok((await page.locator('#d-why li').count()) > 0, 'selection evidence is shown');
+    // The main action is about this issue; the export button says it exports the list.
+    assert.deepEqual(await page.$$eval('#d-record .btn.primary', (b) => b.map((x) => x.id)), ['d-link']);
+    assert.equal((await page.textContent('#issue-export')).trim(), 'Export the list');
     await crawl(page, 'Issue');
 
     // Export the same selection and check the file against the warehouse.

@@ -181,10 +181,10 @@ test('supporting screens: taxonomy rows align, SQL shows no spent controls, unkn
 });
 
 test('App column: no app name breaks inside a word from 1116 to 1920px', async () => {
-  // 1116px is where the results reach 820px and the rows stop stacking.
+  // Rows stay stacked below 1200px and are a table from 1200px; names must stay whole either way.
   for (const width of [1116, 1150, 1199, 1200, 1250, 1366, 1399, 1400, 1440, 1920]) {
     const page = await open('/workbench?sample=all', { width, height: 900 });
-    assert.equal(await page.$eval('#table thead', (t) => getComputedStyle(t).display), 'table-header-group', `${width}px: rows are a table`);
+    assert.equal(await page.$eval('#table thead', (t) => getComputedStyle(t).display), width < 1200 ? 'block' : 'table-header-group', `${width}px: layout`);
     const apps = await page.$$eval('#facet-app input', (i) => i.map((x) => x.value));
     assert.equal(apps.length, 15);
     const breaks = [];

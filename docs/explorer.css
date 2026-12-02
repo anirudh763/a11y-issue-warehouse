@@ -154,7 +154,7 @@ h2.sub{font-size:1rem;margin:0 0 8px}
 .find-label{display:block;font-size:.875rem;font-weight:700;margin-bottom:4px}
 #label-find{width:100%;margin-bottom:4px;min-height:44px;padding:6px 8px;font-size:.875rem}
 
-.results{min-width:0;container:results / inline-size}
+.results{min-width:0}
 .results:focus{outline:none}
 .results-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;padding-bottom:4px;border-bottom:2px solid var(--fg)}
 #count{margin:0}
@@ -167,14 +167,13 @@ th{background:var(--bg-subtle);color:var(--fg-muted);font-size:.875rem}
 th,td{border-bottom-color:var(--border);padding:8px 12px}
 #table th,#table td{padding-left:10px;padding-right:10px}
 #table{table-layout:fixed}
-/* 1116-1199px (results 820-903px): App, State, Comments and Inclusion basis need room for whole words and an 8px gap. */
-#table th[data-key="title"]{width:26%}
-#table th[data-key="repo"]{width:18%}
-#table th[data-key="state"]{width:11%}
-#table th[data-key="created"]{width:12%}
+#table th[data-key="title"]{width:37%}
+#table th[data-key="repo"]{width:11%}
+#table th[data-key="state"]{width:8%}
+#table th[data-key="created"]{width:11%}
 #table th[data-key="days"]{width:9%}
-#table th[data-key="comments"]{width:11%}
-#table th.nosort{width:13%}
+#table th[data-key="comments"]{width:9%}
+#table th.nosort{width:15%}
 #table thead th{padding:0;vertical-align:bottom}
 #table thead th.nosort{padding:8px 10px}
 #table thead th button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:4px;width:100%;min-height:44px;min-width:44px;padding:8px 10px;cursor:pointer}
@@ -323,8 +322,9 @@ dialog.sheet[open]{display:flex;flex-direction:column;gap:8px}
   .foot{padding:16px}
   dialog#detail{padding:12px 16px 20px}
 }
-/* Narrow catalogue records keep every named value while retaining table semantics. */
-@container results (max-width:819px){
+/* Narrow catalogue records keep every named value while retaining table semantics. Below a 1200px
+   window, seven columns squeeze titles to many lines, so rows stack until the 1200px widths apply. */
+@media (max-width:1199px){
   #table,#table thead,#table tbody,#table tr,#table th,#table td{display:block}
   #table thead tr{display:flex;flex-wrap:wrap;gap:0 4px;padding:2px 4px;background:var(--bg-subtle);border-bottom:1px solid var(--border)}
   #table thead th{border:0;background:none}

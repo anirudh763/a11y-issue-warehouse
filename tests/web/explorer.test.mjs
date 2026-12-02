@@ -297,7 +297,7 @@ test('at 375 px every column of a row is on screen: no sideways scrolling of the
   assert.equal(await page.getAttribute('#table th[data-key="comments"]', 'aria-sort'), 'descending');
   assert.deepEqual(await axe(page), []);
   await page.close();
-  // Between 641 and 819 px rows still stack, and the header buttons still sort by touch.
+  // Between 641 and 1199 px rows still stack, and the header buttons still sort by touch.
   const mid = await open('', { width: 700, height: 812 });
   await mid.click('#table th[data-key="comments"] button');
   assert.equal(await mid.getAttribute('#table th[data-key="comments"]', 'aria-sort'), 'descending');

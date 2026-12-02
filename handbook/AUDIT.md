@@ -174,6 +174,10 @@ Fable reviewed main at 6bf1f40 and found two polish issues. Each fix has a test 
 | Stacked rows from 821 to 1199px were 134px tall, so only 3 fit on a 900px screen. | Inclusion basis joins the meta line. Row padding is 8px 12px and the gap is 2px 12px. Rows are now about 95px (122px where the meta line wraps, at 821px), and 4 to 5 fit. | C6, AD-7 |
 | Title lines held up to 128 characters at 999px. | In the stacked layout titles are capped at 60ch, which is about 80 characters in this face. No title runs over 4 lines. | AD-7 |
 
+## Line-length gate across the data set, `fix/explorer-council-pass`
+
+The #32 test only checked page 1. Across all 2,643 titles, a stacked line reached 92 characters at 821 to 1199px. The new test lays every title in the data set into a real row, using the shortest issue number so the title gets the most room, and fails on main with 92. The cap moved from 60ch to 56ch. The worst line is now 88 characters, and no title runs over 4 lines. A 58ch cap still gave 92 and 57ch gave 88; 56ch was chosen for 2 characters of headroom on CI fonts.
+
 ## Council pass on the live site, `fix/explorer-council-pass`
 
 The four council personas, played by hand in the style of `bmad-party-mode` (BMAD is not installed here), each walked https://a11y-issue-warehouse.vercel.app at main 17875ba for their real jobs. Scripted walks recorded the evidence: Chromium, 390×844 for the phone and 1280 or 1440 wide for the others.

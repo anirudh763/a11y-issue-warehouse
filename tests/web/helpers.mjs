@@ -44,7 +44,11 @@ export async function start() {
       const body = await readFile(file);
       res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
       res.end(body);
-    } catch { res.writeHead(404); res.end(); }
+    } catch {
+      // Unknown paths get the static not-found page with a 404 status, as on the host.
+      const page = await readFile(path.join(DOCS, '404.html')).catch(() => null);
+      res.writeHead(404, page ? { 'content-type': 'text/html' } : {}); res.end(page || undefined);
+    }
   });
   await new Promise((r) => ctx.server.listen(0, '127.0.0.1', r));
   ctx.base = `http://127.0.0.1:${ctx.server.address().port}/`;

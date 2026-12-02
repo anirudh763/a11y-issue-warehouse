@@ -154,3 +154,13 @@ Item (f) stays declined, and Fable agrees, for the reasons given in the table ab
 | Narrowing App to 12% broke names inside words. At 1250px: `organicmap\|s`, `thunderbird\|-android`, `woocommer\|ce-android`. At 1440px: `woocommerce\|-android`. The guard only checked one filtered page at 1440px. | App is 13% (Issue 42%) from 1400px, and 16% (Issue 39%) from 1200 to 1399px. The guard now renders every one of the 15 apps at 1200, 1250, 1366, 1399, 1400, 1440 and 1920px. Browse at 1440px is 1931px, against a 2000px budget. | C2, AD-7 |
 
 **Follow-up for the next PR:** if the viewport narrows from 700px to 600px while a header sort button has focus, the button is swapped for text and focus drops to `<body>`.
+
+## Follow-up, `fix/explorer-table-widths`
+
+Fable checked main at 8318cf9 and found three issues. Each fix has a test that fails on main.
+
+| Finding | Change | Serves |
+| --- | --- | --- |
+| From 1116 to 1199px the rows are a table (the results are at least 820px), but App was 11%, so names broke mid-word (`AntennaP\|od`, `woocomm\|erce-android`). "Comparison" in Inclusion basis also broke. | From 1116 to 1199px the widths are Issue 26%, App 18%, State 11%, Opened 12%, Days 9%, Comments 11% and basis 13%. The App-name guard now starts at 1116px. The cell-gap test also checks that basis words wrap only at spaces. | C2, AD-7 |
+| At 1200 to 1250px, "Closed" touched the Opened date, and "Days to close" and "Comments" were only 5px apart. | From 1200 to 1399px the widths are Issue 34%, App 16%, Opened 11%, State 10%, Days 8%, Comments 10% and basis 11%. The header-gap test covers 10 widths from 1116 to 1920px, and a new cell-gap test checks every row at the same widths. Widths from 1400px are unchanged, so Browse at 1440px is still 1931px. | C2, AD-7 |
+| If the window narrowed from 700 to 600px while a header button had focus, focus dropped to `<body>`. | When a focused header button becomes text, focus moves to the Sort menu, which offers the same sort. | AD-6, AD-7 |

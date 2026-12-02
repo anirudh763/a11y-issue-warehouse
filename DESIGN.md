@@ -75,6 +75,8 @@ the earlier shared 216px rail. WCAG 2.2 AA takes priority.
   table roles. Sort headers become wrapping buttons. All seven data columns remain present.
   (At 820 to 903px of results a seven-column table ran 38% of titles past four lines, so the
   table starts at 1200px, where its column widths are tuned.)
+  A stacked record is the title (about 80 characters a line) and then one meta line of values
+  and inclusion basis, so at least four records fit a 900px screen from 821px.
   At 640px and below the header strip is visually hidden and its headers are plain text, not
   buttons, because the Sort menu offers every column's sort; the column headers stay for screen
   readers.

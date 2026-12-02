@@ -164,3 +164,12 @@ Fable checked main at 8318cf9 and found three issues. Each fix has a test that f
 | From 1116 to 1199px the rows are a table (the results are at least 820px), but App was 11%, so names broke mid-word (`AntennaP\|od`, `woocomm\|erce-android`). "Comparison" in Inclusion basis also broke. | Rows now stack below a 1200px window. A first attempt widened App and basis in that band instead, but it squeezed titles: Fable found 38% of titles over 4 lines at 1116px, up to 19 lines. Stacking also covers 952 to 999px, where there is no side menu and the table had the same breaks. The App-name guard, header-gap and cell-gap tests assert stacked rows below 1200px and a table from 1200px. A new test checks that rows are stacked, no title runs over 4 lines and nothing scrolls sideways at 960, 999, 1116, 1160 and 1199px. | C2, AD-7 |
 | At 1200 to 1250px, "Closed" touched the Opened date, and "Days to close" and "Comments" were only 5px apart. | From 1200 to 1399px the widths are Issue 34%, App 16%, Opened 11%, State 10%, Days 8%, Comments 10% and basis 11%. The header-gap test covers 10 widths from 1116 to 1920px, and a new cell-gap test checks every row at the same widths. Widths from 1400px are unchanged, so Browse at 1440px is still 1931px. | C2, AD-7 |
 | If the window narrowed from 700 to 600px while a header button had focus, focus dropped to `<body>`. | When a focused header button becomes text, focus moves to the Sort menu, which offers the same sort. | AD-6, AD-7 |
+
+## Follow-up, `fix/explorer-stacked-density`
+
+Fable reviewed main at 6bf1f40 and found two polish issues. Each fix has a test that fails on main.
+
+| Finding | Change | Serves |
+| --- | --- | --- |
+| Stacked rows from 821 to 1199px were 134px tall, so only 3 fit on a 900px screen. | Inclusion basis joins the meta line. Row padding is 8px 12px and the gap is 2px 12px. Rows are now about 95px (122px where the meta line wraps, at 821px), and 4 to 5 fit. | C6, AD-7 |
+| Title lines held up to 128 characters at 999px. | In the stacked layout titles are capped at 60ch, which is about 80 characters in this face. No title runs over 4 lines. | AD-7 |

@@ -214,6 +214,7 @@
     const list = $('facet-list');
     const focusedId = document.activeElement && document.activeElement.id;
     const findCaret = $('label-find') ? $('label-find').selectionStart : null;
+    if (facetScroll) facetScroll.disconnect();
     list.replaceChildren();
 
     // Sample: single choice.
@@ -236,8 +237,11 @@
         for (const v of def.get(i)) counts.set(v, (counts.get(v) || 0) + 1);
       }
       const fs = el('fieldset', { class: 'facet', id: `facet-${def.key}` }, el('legend', { text: def.title }));
-      const options = el('div', { class: 'facet-options', ...(['app', 'category', 'label'].includes(def.key)
-        ? { role: 'region', 'aria-label': `${def.title} filter options, scroll for more`, tabindex: '0' } : {}) });
+      const options = el('div', { class: 'facet-options' });
+      if (['app', 'category', 'label'].includes(def.key)) {
+        options.dataset.region = `${def.title} filter options, scroll for more`;
+        if (facetScroll) facetScroll.observe(options); else markScroll(options);
+      }
       let values = def.values;
       if (!values) { // labels: selected ones, then the most frequent matches for the find box
         const find = labelFind.trim().toLowerCase();
@@ -265,6 +269,16 @@
       if (focusedId === 'label-find' && findCaret !== null) $(focusedId).setSelectionRange(findCaret, findCaret);
     }
   }
+
+  // A list that scrolls inside the band becomes a named, focusable region; one that shows
+  // every option is neither, so it is not a dead tab stop.
+  function markScroll(list) {
+    const scrolls = !facetScroll || list.scrollHeight > list.clientHeight + 1;
+    for (const [attr, value] of [['role', 'region'], ['aria-label', list.dataset.region], ['tabindex', '0']]) {
+      if (scrolls) list.setAttribute(attr, value); else list.removeAttribute(attr);
+    }
+  }
+  const facetScroll = 'ResizeObserver' in window ? new ResizeObserver((entries) => entries.forEach((e) => markScroll(e.target))) : null;
 
   // One stable element id per facet value, so focus survives a re-render.
   const facetIds = new Map();

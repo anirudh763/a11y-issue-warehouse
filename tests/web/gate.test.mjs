@@ -458,3 +458,29 @@ test('phone toolbar: Sort and Copy link share one row so the first record sits h
     await page.close();
   }
 });
+
+test('facet lists: phones and tablets show every option; desktop shows at least four apps before scrolling', async () => {
+  for (const width of [390, 768]) {
+    const page = await open('/workbench', { width, height: 844 });
+    await page.click('#facets > summary');
+    for (const key of ['app', 'category', 'label']) {
+      const list = page.locator(`#facet-${key} .facet-options`);
+      const [scroll, client] = await list.evaluate((el) => [el.scrollHeight, el.clientHeight]);
+      assert.ok(scroll <= client + 1, `${width}px ${key}: every option is visible without an inner scroll (${scroll} > ${client})`);
+      // A list that does not scroll is not a tab stop and does not claim to scroll.
+      assert.equal(await list.getAttribute('tabindex'), null, `${width}px ${key}: no dead tab stop`);
+      assert.equal(await list.getAttribute('aria-label'), null, `${width}px ${key}: no "scroll for more" name`);
+    }
+    assert.equal(await page.locator('#facet-app .facet-row').count(), 15);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    await page.close();
+  }
+  const page = await open('/workbench', { width: 1440 });
+  await page.click('#facets > summary');
+  const visible = await page.$eval('#facet-app .facet-options', (list) => {
+    const box = list.getBoundingClientRect();
+    return [...list.querySelectorAll('.facet-row')].filter((r) => { const b = r.getBoundingClientRect(); return b.top >= box.top - 1 && b.bottom <= box.bottom + 1; }).length;
+  });
+  assert.ok(visible >= 4, `1440px: ${visible} apps visible before scrolling, want at least 4`);
+  await page.close();
+});

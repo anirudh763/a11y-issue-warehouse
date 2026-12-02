@@ -134,7 +134,8 @@ h2.sub{font-size:1rem;margin:0 0 8px}
 .facet legend+*{clear:left}
 .facet-options{overscroll-behavior:contain}
 .facet-options[tabindex]{border-block:1px solid var(--border-strong)}
-.facet-options[tabindex]{max-height:132px;overflow-y:auto;scrollbar-gutter:stable}
+/* Desktop band: long lists scroll inside a named region (four apps visible); below 1000px they show in full. */
+:is(#facet-app,#facet-category,#facet-label) .facet-options{max-height:200px;overflow-y:auto;scrollbar-gutter:stable}
 .facet-options:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 #facet-label .facet-options{max-height:88px}
 .facet-row{display:flex;align-items:flex-start;gap:8px}
@@ -273,7 +274,8 @@ dialog.sheet[open]{display:flex;flex-direction:column;gap:8px}
   #facet-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
   #facet-sample{display:block}
   #facet-label{grid-column:1 / -1}
-  #facet-label .facet-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;max-height:132px}
+  #facet-label .facet-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+  #facet-list .facet-options{max-height:none;overflow-y:visible;scrollbar-gutter:auto}
   .timeline-wrap{display:block}
   .timeline-wrap h2 span{display:inline}
   .timeline-alt{margin-top:4px}
@@ -307,10 +309,9 @@ dialog.sheet[open]{display:flex;flex-direction:column;gap:8px}
   #facet-list{grid-template-columns:minmax(0,1fr);gap:16px}
   .facet{padding-bottom:12px;border-bottom:1px solid var(--border)}
   .facet:last-child{border-bottom:0;padding-bottom:0}
-  .facet-options{max-height:156px}
   #facet-state .facet-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   #facet-label{grid-column:auto}
-  #facet-label .facet-options{display:block;max-height:156px}
+  #facet-label .facet-options{display:block}
   .facet-row label{font-size:.875rem}
   .results-head .btn{width:100%;justify-content:center}
   .foot{padding:16px}

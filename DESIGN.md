@@ -69,7 +69,8 @@ the earlier shared 216px rail. WCAG 2.2 AA takes priority.
 - At 640px and below: 16px gutters, a full-width search with Sort and Copy link sharing the row
   under it, single-column expanded facets,
   and a wrapping year strip keep every year reachable without page overflow. Sample options
-  retain full names. Longer lists scroll within their explicitly named regions.
+  retain full names. Below 1000px every facet option shows in full; only the desktop band
+  scrolls long lists, inside named regions that show at least four apps.
 - When the result region is narrower than 820px, rows stack with visible value labels and
   table roles. Sort headers become wrapping buttons. All seven data columns remain present.
 - Text zoom, long titles, empty results, loading and data errors use the same composition;

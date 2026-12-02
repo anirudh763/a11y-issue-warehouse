@@ -291,9 +291,12 @@ dialog.sheet[open]{display:flex;flex-direction:column;gap:8px}
   .note{padding:10px;margin-bottom:12px;font-size:.875rem}
   .toolbar{gap:12px}
   .field.grow{flex-basis:100%}
-  .toolbar>.field:not(.grow){flex:1 1 100%}
-  .toolbar .actions{flex-wrap:wrap}
-  .toolbar .actions .btn{width:100%;justify-content:center;min-height:44px}
+  /* Sort and Copy link share a row; the copy status takes its own line under them. */
+  .toolbar>.field:not(.grow){flex:1 1 0;min-width:0}
+  .toolbar>.field.actions{display:contents}
+  .toolbar select,.toolbar .actions .btn{min-height:44px;padding-inline:8px}
+  #copy-status{flex-basis:100%}
+  #copy-status:empty{display:none}
   .toolbar .search{font-size:1rem}
   .filters{padding-top:12px}
   .timeline{overflow:visible}

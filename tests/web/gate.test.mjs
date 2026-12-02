@@ -435,3 +435,26 @@ test('document semantics (anti-slop R-39): landmarks, one visible H1, lang, no z
   assert.equal(info.pointer, 'pointer');
   await page.close();
 });
+
+test('phone toolbar: Sort and Copy link share one row so the first record sits higher', async () => {
+  // Stacked, the first record started at 802px (390) and 826px (320); side by side it is about 730 and 754.
+  for (const [width, height, firstTop] of [[390, 844, 740], [320, 740, 764]]) {
+    const page = await open('/workbench', { width, height });
+    const [sort, copy] = await Promise.all(['#sort', '#copy-link'].map((s) => page.locator(s).boundingBox()));
+    assert.ok(Math.abs(sort.y + sort.height - (copy.y + copy.height)) < 2 && copy.x >= sort.x + sort.width, `${width}px: Sort and Copy link sit side by side`);
+    for (const box of [sort, copy]) assert.ok(box.height >= 44 && box.width >= 44, `${width}px: 44px targets`);
+    const top = await page.$eval('#rows tr:first-child', (r) => r.getBoundingClientRect().top);
+    assert.ok(top <= firstTop, `${width}px: first record starts at ${top}, want <= ${firstTop}`);
+    // The longest sort choice still fits its box.
+    const clipped = await page.$eval('#sort', (s) => {
+      const cs = getComputedStyle(s); const c = document.createElement('canvas').getContext('2d'); c.font = cs.font;
+      const room = s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 20; // 20px for the arrow
+      return [...s.options].filter((o) => c.measureText(o.text).width > room).map((o) => o.text);
+    });
+    assert.deepEqual(clipped, [], `${width}px: sort choices fit`);
+    await page.click('#copy-link');
+    await page.waitForFunction(() => document.querySelector('#copy-status').textContent.trim());
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${width}px: no sideways scroll after copying`);
+    await page.close();
+  }
+});

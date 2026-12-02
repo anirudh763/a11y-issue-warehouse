@@ -167,13 +167,14 @@ th{background:var(--bg-subtle);color:var(--fg-muted);font-size:.875rem}
 th,td{border-bottom-color:var(--border);padding:8px 12px}
 #table th,#table td{padding-left:10px;padding-right:10px}
 #table{table-layout:fixed}
-#table th[data-key="title"]{width:37%}
-#table th[data-key="repo"]{width:11%}
-#table th[data-key="state"]{width:8%}
-#table th[data-key="created"]{width:11%}
+/* 1116-1199px (results 820-903px): App, State, Comments and Inclusion basis need room for whole words and an 8px gap. */
+#table th[data-key="title"]{width:26%}
+#table th[data-key="repo"]{width:18%}
+#table th[data-key="state"]{width:11%}
+#table th[data-key="created"]{width:12%}
 #table th[data-key="days"]{width:9%}
-#table th[data-key="comments"]{width:9%}
-#table th.nosort{width:15%}
+#table th[data-key="comments"]{width:11%}
+#table th.nosort{width:13%}
 #table thead th{padding:0;vertical-align:bottom}
 #table thead th.nosort{padding:8px 10px}
 #table thead th button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:4px;width:100%;min-height:44px;min-width:44px;padding:8px 10px;cursor:pointer}

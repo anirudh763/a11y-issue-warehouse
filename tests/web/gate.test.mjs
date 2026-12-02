@@ -532,9 +532,11 @@ test('phone table: the Sort menu replaces the header strip; headers stay for scr
   await wide.close();
 });
 
+const TABLE_WIDTHS = [1116, 1160, 1199, 1200, 1250, 1300, 1399, 1400, 1440, 1920];
+
 test('desktop headers keep a gap between labels in every sort state', async () => {
-  // 1000px stacks the rows (results narrower than 820px), so the header row only exists as a table from 1250px.
-  for (const width of [1250, 1440, 1920]) {
+  // Below 1116px the results are narrower than 820px and rows stack, so the header row is a table from 1116px.
+  for (const width of TABLE_WIDTHS) {
     const page = await open('/workbench', { width });
     for (const value of await page.$$eval('#sort option', (o) => o.map((x) => x.value))) {
       await page.selectOption('#sort', value);
@@ -555,6 +557,38 @@ test('desktop headers keep a gap between labels in every sort state', async () =
       });
       assert.deepEqual(touching, [], `${width}px sorted by ${value}`);
     }
+    await page.close();
+  }
+});
+
+test('table cells keep a gap between their values on every unstacked width', async () => {
+  for (const width of TABLE_WIDTHS) {
+    const page = await open('/workbench?sample=all', { width });
+    const touching = await page.$$eval('#rows tr', (rows) => rows.flatMap((tr) => {
+      const boxes = [...tr.cells].map((td) => {
+        const rects = [...td.querySelectorAll('*'), td].flatMap((n) => [...n.childNodes].filter((c) => c.nodeType === 3 && c.textContent.trim() && !c.parentElement.closest('.sr-only')))
+          .flatMap((t) => { const r = document.createRange(); r.selectNodeContents(t); return [...r.getClientRects()]; });
+        const icons = [...td.querySelectorAll('svg')].map((s) => s.getBoundingClientRect());
+        const all = [...rects, ...icons].filter((r) => r.width > 0);
+        return all.length ? { t: td.textContent.trim().slice(0, 20), l: Math.min(...all.map((r) => r.left)), r: Math.max(...all.map((r) => r.right)) } : null;
+      }).filter(Boolean);
+      const out = [];
+      for (let i = 1; i < boxes.length; i++) if (boxes[i].l - boxes[i - 1].r < 8) out.push(`${boxes[i - 1].t} / ${boxes[i].t}: ${Math.round(boxes[i].l - boxes[i - 1].r)}px`);
+      return out;
+    }));
+    assert.deepEqual([...new Set(touching)], [], `${width}px`);
+    // Inclusion basis words ("Comparison") wrap only at spaces.
+    const split = await page.$$eval('#rows td.c-evidence .ev', (evs) => evs.flatMap((ev) => {
+      const t = ev.firstChild; if (!t || t.nodeType !== 3) return [];
+      const r = document.createRange(); let top = null; const out = [];
+      for (let i = 0; i < t.length; i++) {
+        r.setStart(t, i); r.setEnd(t, i + 1); const b = r.getClientRects()[0]; if (!b) continue;
+        if (top !== null && b.top > top + 2 && !/\s/.test(t.textContent[i - 1])) out.push(`${t.textContent.slice(0, i)}|${t.textContent.slice(i)}`);
+        top = b.top;
+      }
+      return out;
+    }));
+    assert.deepEqual([...new Set(split)], [], `${width}px: inclusion basis breaks inside a word`);
     await page.close();
   }
 });

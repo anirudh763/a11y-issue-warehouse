@@ -73,6 +73,8 @@ the earlier shared 216px rail. WCAG 2.2 AA takes priority.
   scrolls long lists, inside named regions that show at least four apps.
 - When the result region is narrower than 820px, rows stack with visible value labels and
   table roles. Sort headers become wrapping buttons. All seven data columns remain present.
+  At 640px and below the header strip is visually hidden and its buttons leave the Tab order,
+  because the Sort menu offers every column's sort; the column headers stay for screen readers.
 - Text zoom, long titles, empty results, loading and data errors use the same composition;
   no content is clipped to fit a screenshot.
 

@@ -317,6 +317,8 @@ dialog.sheet[open]{display:flex;flex-direction:column;gap:8px}
   #facet-label .facet-options{display:block}
   .facet-row label{font-size:.875rem}
   .results-head .btn{width:100%;justify-content:center}
+  /* The Sort menu covers every column, so the header strip is for screen readers only. */
+  #table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .foot{padding:16px}
   dialog#detail{padding:12px 16px 20px}
 }

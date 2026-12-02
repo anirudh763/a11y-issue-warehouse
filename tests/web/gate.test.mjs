@@ -500,3 +500,20 @@ test('facet lists: phones and tablets show every option; desktop shows at least 
   assert.deepEqual(page.errors, []);
   await page.close();
 });
+
+test('phone table: the Sort menu replaces the header strip; headers stay for screen readers only', async () => {
+  const page = await open('/workbench', { width: 320, height: 740 });
+  const head = await page.$eval('#table thead', (t) => t.getBoundingClientRect().height);
+  assert.ok(head <= 1, `320px: the header strip takes no space (${head}px)`);
+  assert.equal(await page.locator('#table thead [role="columnheader"]').count(), 7, 'column headers remain in the table');
+  assert.deepEqual(await page.$$eval('#table thead button', (b) => b.filter((x) => x.tabIndex >= 0).map((x) => x.textContent)), [], 'hidden header buttons are not Tab stops');
+  // Every header sort is also in the Sort menu.
+  const options = await page.$$eval('#sort option', (o) => o.map((x) => x.value.split(':')[0]));
+  for (const key of await page.$$eval('#table th[data-key]', (t) => t.map((x) => x.dataset.key))) assert.ok(options.includes(key), `Sort menu covers ${key}`);
+  const top = await page.$eval('#rows tr:first-child', (r) => r.getBoundingClientRect().top);
+  assert.ok(top <= 675, `320px: first record starts at ${top}, want <= 675`);
+  await page.close();
+  const wide = await open('/workbench', { width: 1440 });
+  assert.equal(await wide.$$eval('#table thead button', (b) => b.filter((x) => x.tabIndex >= 0).length), 6, 'desktop keeps the sort headers');
+  await wide.close();
+});

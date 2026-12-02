@@ -938,6 +938,11 @@
       syncCohortLinks();
       writeURL(true);
     });
+    // On phones the Sort menu covers every header sort, so the hidden header buttons leave the Tab order.
+    const phone = matchMedia('(max-width:640px)');
+    const headerTabs = () => { for (const b of document.querySelectorAll('#table thead button')) b.tabIndex = phone.matches ? -1 : 0; };
+    phone.addEventListener('change', headerTabs);
+    headerTabs();
     $('copy-link').addEventListener('click', async () => {
       const status = $('copy-status');
       try {

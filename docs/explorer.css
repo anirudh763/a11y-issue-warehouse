@@ -334,8 +334,8 @@ dialog.sheet[open]{display:flex;flex-direction:column;gap:8px}
   #table tbody tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;padding:8px 12px;border-bottom:1px solid var(--border)}
   #table tbody td{padding:0;border:0;min-width:0}
   #table tbody td.c-title{flex:1 1 100%;min-width:0}
-  /* About 80 characters a line: 60ch of the digit-wide ch unit in this face. */
-  #table tbody .title-btn{max-width:60ch}
+  /* About 80 characters a line (at most 90 across the data set, 88 measured): 56ch of the digit-wide ch unit. */
+  #table tbody .title-btn{max-width:56ch}
   #table tbody td.c-evidence{flex:0 1 auto} /* basis joins the meta line, so a record is two lines */
   #table tbody td.c-evidence .ev{display:inline;margin-right:8px}
   #table tbody td.num{text-align:left}

@@ -653,3 +653,34 @@ test('stacked rows: at least four records on a 900px screen, title lines about 8
     await page.close();
   }
 });
+
+test('stacked rows: every title in the data set stays within 90 characters a line and four lines', async () => {
+  for (const width of [821, 960, 999, 1116, 1199]) {
+    const page = await open('/workbench?sample=all', { width, height: 900 });
+    // Lay every title in the data set into the first row in turn: same cell, font and caps as a real
+    // row. The issue number is set to "#1", the shortest, so the title gets the most room it can.
+    const worst = await page.evaluate(async () => {
+      const data = await (await fetch('/data/issues.json')).json();
+      const at = data.fields.indexOf('title');
+      const row = document.querySelector('#rows tr');
+      row.querySelector('.num-ref').textContent = '#1';
+      const span = row.querySelector('.title-btn span'); const r = document.createRange();
+      let chars = [0, '']; let lines = [0, ''];
+      for (const title of data.issues.map((i) => i[at]).filter(Boolean)) {
+        span.textContent = title; const t = span.firstChild; const perLine = new Map();
+        for (let i = 0; i < t.length; i++) {
+          r.setStart(t, i); r.setEnd(t, i + 1); const b = r.getClientRects()[0]; if (!b) continue;
+          perLine.set(Math.round(b.top), (perLine.get(Math.round(b.top)) || 0) + 1);
+        }
+        const most = Math.max(...perLine.values());
+        if (most > chars[0]) chars = [most, title];
+        if (perLine.size > lines[0]) lines = [perLine.size, title];
+      }
+      return { chars, lines, count: data.issues.length };
+    });
+    assert.ok(worst.count > 2000, 'the whole data set is checked');
+    assert.ok(worst.chars[0] <= 90, `${width}px: "${worst.chars[1]}" holds ${worst.chars[0]} characters on one line`);
+    assert.ok(worst.lines[0] <= 4, `${width}px: "${worst.lines[1]}" runs ${worst.lines[0]} lines`);
+    await page.close();
+  }
+});

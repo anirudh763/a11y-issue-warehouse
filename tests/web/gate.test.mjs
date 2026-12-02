@@ -477,11 +477,19 @@ test('facet lists: phones and tablets show every option; desktop shows at least 
   }
   const page = await open('/workbench', { width: 1440 });
   await page.click('#facets > summary');
-  const visible = await page.$eval('#facet-app .facet-options', (list) => {
+  const appsVisible = () => page.$eval('#facet-app .facet-options', (list) => {
     const box = list.getBoundingClientRect();
     return [...list.querySelectorAll('.facet-row')].filter((r) => { const b = r.getBoundingClientRect(); return b.top >= box.top - 1 && b.bottom <= box.bottom + 1; }).length;
   });
+  const visible = await appsVisible();
   assert.ok(visible >= 4, `1440px: ${visible} apps visible before scrolling, want at least 4`);
+  const basis = await page.$eval('#facet-category .facet-options', (el) => [el.scrollHeight, el.clientHeight]);
+  assert.ok(basis[0] <= basis[1] + 1, `1440px: the five-option Inclusion basis list does not scroll (${basis})`);
+  // At 200% text size the list grows with the text, so four apps still show.
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const zoomed = await appsVisible();
+  assert.ok(zoomed >= 4, `1440px at 200% text: ${zoomed} apps visible, want at least 4`);
+  await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
   // Typing in the label find box re-renders the lists; no ResizeObserver loop may fire.
   await page.fill('#label-find', 'acc');
   await page.waitForTimeout(300);

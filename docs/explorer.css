@@ -136,10 +136,11 @@ h2.sub{font-size:1rem;margin:0 0 8px}
 /* The border is always there so marking a list as scrollable never changes its size. */
 :is(#facet-app,#facet-category,#facet-label) .facet-options{border-block:1px solid transparent}
 .facet-options[tabindex]{border-block-color:var(--border-strong)}
-/* Desktop band: long lists scroll inside a named region (four apps visible); below 1000px they show in full. */
-:is(#facet-app,#facet-category,#facet-label) .facet-options{max-height:200px;overflow-y:auto;scrollbar-gutter:stable}
+/* Desktop band: the App and label lists scroll inside a named region (four apps visible, in rem so
+   it grows with text size); Inclusion basis shows all five. Below 1000px every list shows in full. */
+:is(#facet-app,#facet-label) .facet-options{max-height:13.5rem;overflow-y:auto;scrollbar-gutter:stable}
 .facet-options:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-#facet-label .facet-options{max-height:88px}
+#facet-label .facet-options{max-height:5.5rem}
 .facet-row{display:flex;align-items:flex-start;gap:8px}
 /* 24 x 24 CSS px on the input itself; the label row makes the whole target 44 px tall */
 .facet-row input{margin:8px 0 0;width:24px;height:24px;flex:none;accent-color:var(--accent);cursor:pointer}

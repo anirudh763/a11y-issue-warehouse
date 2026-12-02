@@ -291,11 +291,17 @@ test('at 375 px every column of a row is on screen: no sideways scrolling of the
   const roles = await page.evaluate(() => [document.querySelector('#table').getAttribute('role'),
     document.querySelector('#rows tr').getAttribute('role'), document.querySelector('#rows td').getAttribute('role')]);
   assert.deepEqual(roles, ['table', 'row', 'cell']);
-  // Sorting still works by touch from the header buttons.
-  await page.click('#table th[data-key="comments"] button');
+  // At 640 px and below the header strip is visually hidden; sorting by touch uses the Sort menu,
+  // and the hidden header still reports the sort to screen readers.
+  await page.selectOption('#sort', 'comments:desc');
   assert.equal(await page.getAttribute('#table th[data-key="comments"]', 'aria-sort'), 'descending');
   assert.deepEqual(await axe(page), []);
   await page.close();
+  // Between 641 and 819 px rows still stack, and the header buttons still sort by touch.
+  const mid = await open('', { width: 700, height: 812 });
+  await mid.click('#table th[data-key="comments"] button');
+  assert.equal(await mid.getAttribute('#table th[data-key="comments"]', 'aria-sort'), 'descending');
+  await mid.close();
   const wide = await open('', { width: 1440 });
   assert.equal(await wide.isVisible('#scroll-hint'), false);
   assert.equal(await wide.$$eval('#rows tr:first-child .c-key', (k) => k.filter((x) => x.offsetWidth > 0).length), 0, 'no inline keys on a wide screen');

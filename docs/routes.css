@@ -156,3 +156,7 @@ mark {
   .overview-comparison > div + div { padding-left:12px; }
   #page-status { flex-basis:100%; text-align:center; order:-1; }
 }
+
+.not-found { padding-block:24px; }
+.not-found .wordmark { margin-bottom:24px; }
+.not-found .wordmark a { display:inline-flex; align-items:center; min-height:44px; }

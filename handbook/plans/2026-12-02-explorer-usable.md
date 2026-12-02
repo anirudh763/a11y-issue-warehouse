@@ -76,7 +76,7 @@ issue a verified bug.
 
 ### Task 3: D2, make table text readable
 
-- [x] `.c-app` gets `overflow-wrap:break-word`, which does not shrink the min-content width. Set the widths at ≥1200px in `docs/routes.css` to title 38%, repo 15%, created 10%, state 8%, days 9%, comments 9% and basis 11%. Header gaps must be ≥8px and there must be no mid-word breaks. Confirm `gate.test.mjs` still finds no sideways scroll. Commit.
+- [x] `.c-app` gets `overflow-wrap:break-word`, which does not shrink the min-content width. Set the widths at ≥1200px in `docs/routes.css` to title 43%, repo 13%, created 10%, state 8%, days 7%, comments 8% and basis 11%. Header gaps must be ≥8px and there must be no mid-word breaks. Confirm `gate.test.mjs` still finds no sideways scroll. Commit.
 
 ### Task 4: D3, align taxonomy rows
 

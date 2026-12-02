@@ -1,7 +1,7 @@
 {
   "app": "issue-warehouse",
   "appVersion": null,
-  "version": "450cd7d42e61509e",
+  "version": "1a879c677288bec5",
   "files": [
     {
       "path": "index.html",
@@ -114,8 +114,8 @@
     {
       "path": "explorer.js",
       "mime": "javascript",
-      "bytes": 57159,
-      "sha256": "d6e153f0fdf53f02a0567fa8cdbb21cbf804431e3da303e05069c9af1602a195"
+      "bytes": 57378,
+      "sha256": "420e005ab6eb74b2ee5f3cac2efba77ddfbb4737965ecea5a270ca00b69cd131"
     },
     {
       "path": "data/issues.json",

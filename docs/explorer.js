@@ -946,7 +946,10 @@
         const want = phone.matches ? 'span' : 'button';
         const cur = th.firstElementChild;
         if (cur.localName === want) continue;
+        const hadFocus = document.activeElement === cur;
         cur.replaceWith(el(want, want === 'button' ? { type: 'button', text: cur.textContent } : { text: cur.textContent }));
+        // A focused header button that turns into hidden text hands focus to the Sort menu, which offers the same sort.
+        if (hadFocus) $('sort').focus();
       }
     };
     phone.addEventListener('change', headerMode);

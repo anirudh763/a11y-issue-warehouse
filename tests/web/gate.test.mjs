@@ -592,3 +592,12 @@ test('table cells keep a gap between their values on every unstacked width', asy
     await page.close();
   }
 });
+
+test('narrowing to a phone while a header sort button has focus moves focus to the Sort menu', async () => {
+  const page = await open('/workbench', { width: 700, height: 812 });
+  await page.focus('#table th[data-key="comments"] button');
+  await page.setViewportSize({ width: 600, height: 812 });
+  await page.waitForFunction(() => !document.querySelector('#table thead button'));
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'sort');
+  await page.close();
+});

@@ -135,6 +135,14 @@ focusable buttons nobody can see.
 | At 1440px, typing in the label find box raised "ResizeObserver loop completed with undelivered notifications". Marking a list as scrollable added a border, which resized the list inside its own observer. The harness only listened for `pageerror` and console errors, so tests missed it. | `helpers.mjs` now also records window `error` events. The three lists always have a 1px border, and it is transparent until the list scrolls, so their size never changes. | AD-9, AD-7 |
 | The phone sort-header strip cost 93px and 6 of 16 Tab stops, and the Sort menu already covers all six. | At 640px and below the strip is visually hidden and its buttons leave the Tab order. The column headers stay for screen readers. The first issue now starts at 661px at 320 and 637px at 390. DESIGN.md is updated. | C6, AD-6 |
 | `#copy-status:empty{display:none}` removed the live region until it had text, so the first announcement could be lost. | While it is empty, the status is taken out of the layout (`position:absolute`) but stays rendered. | AD-7 |
-| The 200px list cap was in px, so only 2 apps showed at 200% text, and the 5-option Inclusion basis list scrolled. | The caps are now in rem (15rem for App, 5.5rem for labels), which shows four apps at 100% and at 200% text. Inclusion basis has no cap. With filters open at 1440, the first issue ends at 847px. | C6, AD-7 |
+| The 200px list cap was in px, so only 2 apps showed at 200% text, and the 5-option Inclusion basis list scrolled. | The caps are now in rem (15rem for App, 5.5rem for labels), which shows four apps at 100% and at 200% text. Inclusion basis has no cap. With filters open at 1440, the first issue ends at 833 to 847px (833 in Fable's run, 847 locally). | C6, AD-7 |
 
 Item (f) stays declined, and Fable agrees, for the reasons given in the table above.
+
+### Second review round (Fable, FIX FIRST on f333e73)
+
+| Finding | Change | Serves |
+| --- | --- | --- |
+| The selector `:is(#facet-app,…) .facet-options` outranked `.facet-options[tabindex]`, so a scrolling list's border stayed transparent and nothing showed the list held 10 more apps. | The coloured-border rule has the same id scope. A test checks the computed colour in light and dark. | AD-7 |
+| On phones, the visually hidden header buttons were still reachable as buttons by swipe navigation. | At 640px and below, the headers are plain text. `aria-sort` stays on the `th`, and the buttons return above 640px. | AD-6 |
+| At 1440px, sorted by Comments, "Days to close" and "Comments ↓" touched. At 1250px, "Comments" overflowed its column even without the arrow. | Column widths are now App 12% and Comments 9%. In right-aligned headers, an arrow that does not fit drops under the label. A test checks for at least an 8px gap between header labels in every sort state at 1250, 1440 and 1920px. Browse at 1440px is 1915px, against a 2000px budget. | C2, AD-7 |

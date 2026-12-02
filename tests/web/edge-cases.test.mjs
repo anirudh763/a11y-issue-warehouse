@@ -141,3 +141,33 @@ test('320px, dark, reduced motion, keyboard only: skip link to a result, and a u
   await missing.waitForURL(/\/workbench$/);
   await missing.close();
 });
+
+test('SQL Retry verification: hidden while the check is pending and after it passes, shown after a tampered manifest', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { DOCS } = await import('./helpers.mjs');
+  // The page is not ready until the manifest check settles, so drive this one by hand.
+  let release;
+  const gate = new Promise((ok) => { release = ok; });
+  const context = await ctx.browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const pending = await context.newPage();
+  await pending.route('**/data/manifest.json', async (route) => { await gate; await route.continue(); });
+  const asked = pending.waitForRequest('**/data/manifest.json');
+  await pending.goto(new URL('/sql', ctx.base).href);
+  await asked;
+  await pending.waitForSelector('#screen-sql:not([hidden])');
+  assert.match(await pending.textContent('#sql-status'), /Checking the snapshot manifest/);
+  assert.equal(await pending.isVisible('#sql-retry'), false, 'no Retry while the first check is still running');
+  release();
+  await pending.waitForFunction(() => /Hash matches manifest/.test(document.querySelector('#sql-status').textContent));
+  assert.equal(await pending.isVisible('#sql-retry'), false, 'no Retry after the check passes');
+  await context.close();
+
+  const tampered = await open('/sql', { setup: (p) => p.route('**/data/manifest.json', async (route) => {
+    const manifest = JSON.parse(await readFile(`${DOCS}/data/manifest.json`));
+    manifest.sha256 = '0'.repeat(64);
+    await route.fulfill({ json: manifest });
+  }) });
+  await tampered.waitForFunction(() => /verification failed|does not match|mismatch/i.test(document.querySelector('#sql-status').textContent));
+  assert.equal(await tampered.isVisible('#sql-retry'), true, 'Retry appears after a failed check');
+  await tampered.close();
+});

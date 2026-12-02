@@ -171,3 +171,15 @@ test('SQL Retry verification: hidden while the check is pending and after it pas
   assert.equal(await tampered.isVisible('#sql-retry'), true, 'Retry appears after a failed check');
   await tampered.close();
 });
+
+test('a count of one reads in the singular on Export and Taxonomy', async () => {
+  assert.equal(expected('q=23101'), 1);
+  const page = await open('/export?q=23101');
+  assert.equal((await page.textContent('#manifest-status')).trim(), '1 issue ready to download.');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click('#download-export')]);
+  assert.match((await page.textContent('#manifest-status')).trim(), new RegExp(`^Downloaded ${file.suggestedFilename().replace(/\./g, '\\.')} \\(1 issue\\)\\.$`));
+  await page.close();
+  const tax = await open('/taxonomy?q=23101');
+  assert.match((await tax.textContent('#taxonomy-status')).trim(), /^1 issue · /);
+  await tax.close();
+});

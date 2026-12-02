@@ -379,6 +379,8 @@
     return fragment;
   }
 
+  const issueCount = (n) => `${nf.format(n)} ${Number(n) === 1 ? 'issue' : 'issues'}`;
+
   function row(issue) {
     const [, name] = issue.repo.split('/');
     const basis = [];
@@ -465,7 +467,7 @@
     $('taxonomy-sample').value = state.sample;
     $('taxonomy-basis').replaceChildren(); $('taxonomy-labels').replaceChildren(); $('taxonomy-bars').replaceChildren();
     if (!window.WarehouseSQL.isVerified()) { $('taxonomy-status').textContent = 'Snapshot verification failed. Recheck the snapshot in SQL.'; return; }
-    $('taxonomy-status').textContent = nf.format(view.length) + ' issues · ' + M.describeFilter(state);
+    $('taxonomy-status').textContent = `${issueCount(view.length)} · ${M.describeFilter(state)}`;
     for (const [key, name] of CATEGORIES) {
       const count = view.filter(issue => issue.cats.has(key)).length;
       const fill = el('span', { class: 'taxonomy-fill' });
@@ -505,7 +507,7 @@
     $('manifest-apps').textContent = `${nf.format(apps)} ${apps === 1 ? 'app' : 'apps'}`;
     $('manifest-filter').textContent = M.describeFilter(state);
     $('manifest-status').textContent = list.length
-      ? `${nf.format(list.length)} issues ready to download.`
+      ? `${issueCount(list.length)} ready to download.`
       : 'No matching issues. Change filters.';
     const trusted = window.WarehouseSQL.isVerified();
     $('download-export').disabled = !list.length || !trusted;
@@ -539,7 +541,7 @@
       const a = el('a', { href: URL.createObjectURL(blob), download: `warehouse-manifest-${stamp}-${Number(m.count)}.${kind}` });
       try { document.body.append(a); a.click(); }
       finally { a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
-      status.textContent = `Downloaded ${a.download} (${nf.format(m.count)} issues).`;
+      status.textContent = `Downloaded ${a.download} (${issueCount(m.count)}).`;
     } catch {
       status.textContent = 'Download unavailable. Check snapshot verification, reset filters if empty, then retry the download.';
     }

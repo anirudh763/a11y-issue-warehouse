@@ -171,3 +171,30 @@ test('SQL Retry verification: hidden while the check is pending and after it pas
   assert.equal(await tampered.isVisible('#sql-retry'), true, 'Retry appears after a failed check');
   await tampered.close();
 });
+
+test('a count of one reads in the singular on Export and Taxonomy', async () => {
+  assert.equal(expected('q=23101'), 1);
+  const page = await open('/export?q=23101');
+  assert.equal((await page.textContent('#manifest-status')).trim(), '1 issue ready to download.');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click('#download-export')]);
+  assert.match((await page.textContent('#manifest-status')).trim(), new RegExp(`^Downloaded ${file.suggestedFilename().replace(/\./g, '\\.')} \\(1 issue\\)\\.$`));
+  await page.close();
+  const tax = await open('/taxonomy?q=23101');
+  assert.match((await tax.textContent('#taxonomy-status')).trim(), /^1 issue · /);
+  await tax.close();
+});
+
+test('apps that share a repository name are told apart in the App column', async () => {
+  const query = 'app=duckduckgo%2FAndroid&app=home-assistant%2Fandroid&app=nextcloud%2Fandroid';
+  for (const width of [390, 1000, 1440]) {
+    const page = await open(`/workbench?${query}`, { width });
+    const shown = new Map();
+    for (const [repo, text] of await page.$$eval('#rows td.c-app span', (s) => s.map((x) => [x.title, x.textContent.trim()]))) {
+      if (!shown.has(text)) shown.set(text, new Set());
+      shown.get(text).add(repo);
+    }
+    for (const [text, repos] of shown) assert.equal(repos.size, 1, `${width}px: "${text}" stands for ${[...repos].join(', ')}`);
+    assert.ok(shown.size >= 2, `${width}px: rows from more than one of the apps are on the first page`);
+    await page.close();
+  }
+});

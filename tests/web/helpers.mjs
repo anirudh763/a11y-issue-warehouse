@@ -78,6 +78,9 @@ export async function open(url = '', opts = {}) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  // Some browser errors (a ResizeObserver loop, for one) reach window 'error' but not pageerror.
+  await page.exposeFunction('__windowError', (m) => errors.push(`window error: ${m}`));
+  await page.addInitScript(() => window.addEventListener('error', (e) => window.__windowError(e.message)));
   if (opts.setup) await opts.setup(page);
   // Domain tests enter Browse by default. A slash opens the public Overview.
   await page.goto(explorerUrl(ctx.base, url));

@@ -41,6 +41,7 @@
   let dataHash = null;
   let issues = [];
   let facetDefs = [];
+  let appLabel = new Map(); // repo -> App column text: the repo name, or the owner where names clash
   let state = null;
   let view = [];
   let labelFind = '';
@@ -112,6 +113,9 @@
   function buildFacetDefs() {
     const years = [...new Set(issues.map((i) => i.year))].sort();
     const labels = new Set(issues.flatMap((i) => i.labels));
+    const short = (full) => full.split('/')[1].toLowerCase();
+    appLabel = new Map(data.repos.map((r) => [r.name,
+      r.name.split('/')[data.repos.filter((o) => short(o.name) === short(r.name)).length > 1 ? 0 : 1]]));
     facetDefs = [
       { key: 'app', title: 'App', values: data.repos.map((r) => [r.name, r.name]).sort((a, b) => a[0].localeCompare(b[0], 'en', { sensitivity: 'base' })), get: (i) => [i.repo] },
       { key: 'category', title: 'Inclusion basis', values: CATEGORIES, get: (i) => i.cats },
@@ -210,6 +214,7 @@
     const list = $('facet-list');
     const focusedId = document.activeElement && document.activeElement.id;
     const findCaret = $('label-find') ? $('label-find').selectionStart : null;
+    if (facetScroll) facetScroll.disconnect();
     list.replaceChildren();
 
     // Sample: single choice.
@@ -232,8 +237,11 @@
         for (const v of def.get(i)) counts.set(v, (counts.get(v) || 0) + 1);
       }
       const fs = el('fieldset', { class: 'facet', id: `facet-${def.key}` }, el('legend', { text: def.title }));
-      const options = el('div', { class: 'facet-options', ...(['app', 'category', 'label'].includes(def.key)
-        ? { role: 'region', 'aria-label': `${def.title} filter options, scroll for more`, tabindex: '0' } : {}) });
+      const options = el('div', { class: 'facet-options' });
+      if (['app', 'category', 'label'].includes(def.key)) {
+        options.dataset.region = `${def.title} filter options, scroll for more`;
+        if (facetScroll) facetScroll.observe(options); else markScroll(options);
+      }
       let values = def.values;
       if (!values) { // labels: selected ones, then the most frequent matches for the find box
         const find = labelFind.trim().toLowerCase();
@@ -261,6 +269,16 @@
       if (focusedId === 'label-find' && findCaret !== null) $(focusedId).setSelectionRange(findCaret, findCaret);
     }
   }
+
+  // A list that scrolls inside the band becomes a named, focusable region; one that shows
+  // every option is neither, so it is not a dead tab stop.
+  function markScroll(list) {
+    const scrolls = !facetScroll || list.scrollHeight > list.clientHeight + 1;
+    for (const [attr, value] of [['role', 'region'], ['aria-label', list.dataset.region], ['tabindex', '0']]) {
+      if (scrolls) list.setAttribute(attr, value); else list.removeAttribute(attr);
+    }
+  }
+  const facetScroll = 'ResizeObserver' in window ? new ResizeObserver((entries) => entries.forEach((e) => markScroll(e.target))) : null;
 
   // One stable element id per facet value, so focus survives a re-render.
   const facetIds = new Map();
@@ -379,6 +397,8 @@
     return fragment;
   }
 
+  const issueCount = (n) => `${nf.format(n)} ${Number(n) === 1 ? 'issue' : 'issues'}`;
+
   function row(issue) {
     const [, name] = issue.repo.split('/');
     const basis = [];
@@ -395,7 +415,7 @@
           }),
           el('a', { class: 'title-btn', href: issueURL(issue), 'data-route': 'issue', 'data-idx': String(issue.idx) },
             el('span', null, highlightedTitle(issue.title))))),
-      cell({ class: 'c-app' }, el('span', { title: issue.repo, text: name })),
+      cell({ class: 'c-app' }, el('span', { title: issue.repo, text: appLabel.get(issue.repo) || name })),
       cell({ class: `c-state ${issue.state}` }, stateIcon(issue.state), el('span', { text: issue.state === 'open' ? 'Open' : 'Closed' })),
       cell({ class: 'c-date' }, key('Opened'), el('time', { datetime: issue.created, text: day(issue.created) })),
       cell({ class: 'num' }, key('Days to close'), issue.days === null
@@ -465,7 +485,7 @@
     $('taxonomy-sample').value = state.sample;
     $('taxonomy-basis').replaceChildren(); $('taxonomy-labels').replaceChildren(); $('taxonomy-bars').replaceChildren();
     if (!window.WarehouseSQL.isVerified()) { $('taxonomy-status').textContent = 'Snapshot verification failed. Recheck the snapshot in SQL.'; return; }
-    $('taxonomy-status').textContent = nf.format(view.length) + ' issues · ' + M.describeFilter(state);
+    $('taxonomy-status').textContent = `${issueCount(view.length)} · ${M.describeFilter(state)}`;
     for (const [key, name] of CATEGORIES) {
       const count = view.filter(issue => issue.cats.has(key)).length;
       const fill = el('span', { class: 'taxonomy-fill' });
@@ -505,7 +525,7 @@
     $('manifest-apps').textContent = `${nf.format(apps)} ${apps === 1 ? 'app' : 'apps'}`;
     $('manifest-filter').textContent = M.describeFilter(state);
     $('manifest-status').textContent = list.length
-      ? `${nf.format(list.length)} issues ready to download.`
+      ? `${issueCount(list.length)} ready to download.`
       : 'No matching issues. Change filters.';
     const trusted = window.WarehouseSQL.isVerified();
     $('download-export').disabled = !list.length || !trusted;
@@ -539,7 +559,7 @@
       const a = el('a', { href: URL.createObjectURL(blob), download: `warehouse-manifest-${stamp}-${Number(m.count)}.${kind}` });
       try { document.body.append(a); a.click(); }
       finally { a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
-      status.textContent = `Downloaded ${a.download} (${nf.format(m.count)} issues).`;
+      status.textContent = `Downloaded ${a.download} (${issueCount(m.count)}).`;
     } catch {
       status.textContent = 'Download unavailable. Check snapshot verification, reset filters if empty, then retry the download.';
     }
@@ -918,6 +938,19 @@
       syncCohortLinks();
       writeURL(true);
     });
+    // On phones the Sort menu covers every header sort, so the visually hidden headers are plain
+    // text (aria-sort stays on the th); wider screens get the sort buttons back.
+    const phone = matchMedia('(max-width:640px)');
+    const headerMode = () => {
+      for (const th of document.querySelectorAll('#table th[data-key]')) {
+        const want = phone.matches ? 'span' : 'button';
+        const cur = th.firstElementChild;
+        if (cur.localName === want) continue;
+        cur.replaceWith(el(want, want === 'button' ? { type: 'button', text: cur.textContent } : { text: cur.textContent }));
+      }
+    };
+    phone.addEventListener('change', headerMode);
+    headerMode();
     $('copy-link').addEventListener('click', async () => {
       const status = $('copy-status');
       try {

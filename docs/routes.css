@@ -129,15 +129,20 @@ mark {
 .table-wrap { max-width:100%; }
 
 @media (min-width:1200px) {
-  #table th[data-key="title"] { width:43%; }
+  #table th[data-key="title"] { width:42%; }
   #table th[data-key="repo"] { width:13%; }
   #table th[data-key="created"] { width:10%; }
   #table th[data-key="state"] { width:8%; }
   #table th[data-key="days"] { width:7%; }
-  #table th[data-key="comments"] { width:8%; }
+  #table th[data-key="comments"] { width:9%; }
   #table th.nosort { width:11%; }
   #facet-list { display:grid; grid-template-columns:1.25fr 1.5fr 1.25fr .8fr 1.3fr; gap:16px; }
   #facet-sample { display:block; }
+}
+/* Below 1400px the App column needs 16% so names like woocommerce-android only break at the hyphen. */
+@media (min-width:1200px) and (max-width:1399px) {
+  #table th[data-key="title"] { width:39%; }
+  #table th[data-key="repo"] { width:16%; }
 }
 @media (max-width:999px) {
   .shell { display:block; }

@@ -66,11 +66,15 @@ the earlier shared 216px rail. WCAG 2.2 AA takes priority.
 - Below 1000px: the labelled Menu opens the existing native modal sheet; Escape, focus
   return and wrapped Tab order remain intact. Facets wrap to two columns, with label search
   spanning the band. Search and sorting wrap according to available space.
-- At 640px and below: 16px gutters, a stacked search toolbar, single-column expanded facets,
+- At 640px and below: 16px gutters, a full-width search with Sort and Copy link sharing the row
+  under it, single-column expanded facets,
   and a wrapping year strip keep every year reachable without page overflow. Sample options
-  retain full names. Longer lists scroll within their explicitly named regions.
+  retain full names. Below 1000px every facet option shows in full; only the desktop band
+  scrolls long lists, inside named regions that show at least four apps.
 - When the result region is narrower than 820px, rows stack with visible value labels and
   table roles. Sort headers become wrapping buttons. All seven data columns remain present.
+  At 640px and below the header strip is visually hidden and its buttons leave the Tab order,
+  because the Sort menu offers every column's sort; the column headers stay for screen readers.
 - Text zoom, long titles, empty results, loading and data errors use the same composition;
   no content is clipped to fit a screenshot.
 

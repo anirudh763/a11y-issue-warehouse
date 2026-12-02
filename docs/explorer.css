@@ -133,10 +133,14 @@ h2.sub{font-size:1rem;margin:0 0 8px}
 .facet legend{float:left;width:100%;padding:0 0 4px;margin:0;font-size:.875rem;font-weight:700;color:var(--fg)}
 .facet legend+*{clear:left}
 .facet-options{overscroll-behavior:contain}
-.facet-options[tabindex]{border-block:1px solid var(--border-strong)}
-.facet-options[tabindex]{max-height:132px;overflow-y:auto;scrollbar-gutter:stable}
+/* The border is always there so marking a list as scrollable never changes its size. */
+:is(#facet-app,#facet-category,#facet-label) .facet-options{border-block:1px solid transparent}
+:is(#facet-app,#facet-category,#facet-label) .facet-options[tabindex]{border-block-color:var(--border-strong)}
+/* Desktop band: the App and label lists scroll inside a named region (four apps visible, in rem so
+   it grows with text size); Inclusion basis shows all five. Below 1000px every list shows in full. */
+:is(#facet-app,#facet-label) .facet-options{max-height:15rem;overflow-y:auto;scrollbar-gutter:stable}
 .facet-options:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-#facet-label .facet-options{max-height:88px}
+#facet-label .facet-options{max-height:5.5rem}
 .facet-row{display:flex;align-items:flex-start;gap:8px}
 /* 24 x 24 CSS px on the input itself; the label row makes the whole target 44 px tall */
 .facet-row input{margin:8px 0 0;width:24px;height:24px;flex:none;accent-color:var(--accent);cursor:pointer}
@@ -173,7 +177,7 @@ th,td{border-bottom-color:var(--border);padding:8px 12px}
 #table thead th{padding:0;vertical-align:bottom}
 #table thead th.nosort{padding:8px 10px}
 #table thead th button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:4px;width:100%;min-height:44px;min-width:44px;padding:8px 10px;cursor:pointer}
-#table thead th.num button{justify-content:flex-end}
+#table thead th.num button{justify-content:flex-end;flex-wrap:wrap} /* a sort arrow that does not fit drops under the label */
 #table thead th button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 #table thead th[aria-sort] button{color:var(--fg)}
 #table thead th[aria-sort="ascending"] button::after{content:"\2191";font-weight:400}
@@ -273,7 +277,8 @@ dialog.sheet[open]{display:flex;flex-direction:column;gap:8px}
   #facet-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
   #facet-sample{display:block}
   #facet-label{grid-column:1 / -1}
-  #facet-label .facet-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;max-height:132px}
+  #facet-label .facet-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+  #facet-list .facet-options{max-height:none;overflow-y:visible;scrollbar-gutter:auto}
   .timeline-wrap{display:block}
   .timeline-wrap h2 span{display:inline}
   .timeline-alt{margin-top:4px}
@@ -291,9 +296,12 @@ dialog.sheet[open]{display:flex;flex-direction:column;gap:8px}
   .note{padding:10px;margin-bottom:12px;font-size:.875rem}
   .toolbar{gap:12px}
   .field.grow{flex-basis:100%}
-  .toolbar>.field:not(.grow){flex:1 1 100%}
-  .toolbar .actions{flex-wrap:wrap}
-  .toolbar .actions .btn{width:100%;justify-content:center;min-height:44px}
+  /* Sort and Copy link share a row; the copy status takes its own line under them. */
+  .toolbar>.field:not(.grow){flex:1 1 0;min-width:0}
+  .toolbar>.field.actions{display:contents}
+  .toolbar select,.toolbar .actions .btn{min-height:44px;padding-inline:8px}
+  #copy-status{flex-basis:100%}
+  #copy-status:empty{position:absolute} /* takes no line until it has text, but stays a live region */
   .toolbar .search{font-size:1rem}
   .filters{padding-top:12px}
   .timeline{overflow:visible}
@@ -304,12 +312,13 @@ dialog.sheet[open]{display:flex;flex-direction:column;gap:8px}
   #facet-list{grid-template-columns:minmax(0,1fr);gap:16px}
   .facet{padding-bottom:12px;border-bottom:1px solid var(--border)}
   .facet:last-child{border-bottom:0;padding-bottom:0}
-  .facet-options{max-height:156px}
   #facet-state .facet-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   #facet-label{grid-column:auto}
-  #facet-label .facet-options{display:block;max-height:156px}
+  #facet-label .facet-options{display:block}
   .facet-row label{font-size:.875rem}
   .results-head .btn{width:100%;justify-content:center}
+  /* The Sort menu covers every column, so the header strip is for screen readers only. */
+  #table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .foot{padding:16px}
   dialog#detail{padding:12px 16px 20px}
 }

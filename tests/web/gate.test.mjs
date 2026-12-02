@@ -298,6 +298,8 @@ test('research catalogue: wrapping facets with live counts precede full-width re
   assert.ok(firstRecordBottom <= 900, `a complete real record fits inside a 900 px desktop viewport (bottom ${firstRecordBottom})`);
   for (const selector of ['#facet-app .facet-options', '#facet-label .facet-options']) {
     const region = page.locator(selector);
+    // A ResizeObserver marks a scrolling list one frame after the panel opens.
+    await page.waitForSelector(`${selector}[tabindex]`);
     assert.equal(await region.getAttribute('tabindex'), '0');
     assert.match(await region.getAttribute('aria-label'), /scroll for more/);
     await region.focus();
@@ -434,4 +436,125 @@ test('document semantics (anti-slop R-39): landmarks, one visible H1, lang, no z
   assert.doesNotMatch(info.viewport, /user-scalable=no|maximum-scale=1/);
   assert.equal(info.pointer, 'pointer');
   await page.close();
+});
+
+test('phone toolbar: Sort and Copy link share one row so the first record sits higher', async () => {
+  // Stacked, the first record started at 802px (390) and 826px (320); side by side it is about 730 and 754.
+  for (const [width, height, firstTop] of [[390, 844, 740], [320, 740, 764]]) {
+    const page = await open('/workbench', { width, height });
+    const [sort, copy] = await Promise.all(['#sort', '#copy-link'].map((s) => page.locator(s).boundingBox()));
+    assert.ok(Math.abs(sort.y + sort.height - (copy.y + copy.height)) < 2 && copy.x >= sort.x + sort.width, `${width}px: Sort and Copy link sit side by side`);
+    for (const box of [sort, copy]) assert.ok(box.height >= 44 && box.width >= 44, `${width}px: 44px targets`);
+    const top = await page.$eval('#rows tr:first-child', (r) => r.getBoundingClientRect().top);
+    assert.ok(top <= firstTop, `${width}px: first record starts at ${top}, want <= ${firstTop}`);
+    // The longest sort choice still fits its box.
+    const clipped = await page.$eval('#sort', (s) => {
+      const cs = getComputedStyle(s); const c = document.createElement('canvas').getContext('2d'); c.font = cs.font;
+      const room = s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 20; // 20px for the arrow
+      return [...s.options].filter((o) => c.measureText(o.text).width > room).map((o) => o.text);
+    });
+    assert.deepEqual(clipped, [], `${width}px: sort choices fit`);
+    // The empty copy status stays rendered, so screen readers announce it when text arrives.
+    assert.deepEqual(await page.$eval('#copy-status', (el) => [getComputedStyle(el).display === 'none', getComputedStyle(el).visibility, el.getAttribute('role')]), [false, 'visible', 'status'], `${width}px: live region stays in the tree`);
+    await page.click('#copy-link');
+    await page.waitForFunction(() => document.querySelector('#copy-status').textContent.trim());
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${width}px: no sideways scroll after copying`);
+    await page.close();
+  }
+});
+
+test('facet lists: phones and tablets show every option; desktop shows at least four apps before scrolling', async () => {
+  for (const width of [390, 768]) {
+    const page = await open('/workbench', { width, height: 844 });
+    await page.click('#facets > summary');
+    for (const key of ['app', 'category', 'label']) {
+      const list = page.locator(`#facet-${key} .facet-options`);
+      const [scroll, client] = await list.evaluate((el) => [el.scrollHeight, el.clientHeight]);
+      assert.ok(scroll <= client + 1, `${width}px ${key}: every option is visible without an inner scroll (${scroll} > ${client})`);
+      // A list that does not scroll is not a tab stop and does not claim to scroll.
+      assert.equal(await list.getAttribute('tabindex'), null, `${width}px ${key}: no dead tab stop`);
+      assert.equal(await list.getAttribute('aria-label'), null, `${width}px ${key}: no "scroll for more" name`);
+    }
+    assert.equal(await page.locator('#facet-app .facet-row').count(), 15);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    await page.close();
+  }
+  const page = await open('/workbench', { width: 1440 });
+  await page.click('#facets > summary');
+  const appsVisible = () => page.$eval('#facet-app .facet-options', (list) => {
+    const box = list.getBoundingClientRect();
+    return [...list.querySelectorAll('.facet-row')].filter((r) => { const b = r.getBoundingClientRect(); return b.top >= box.top - 1 && b.bottom <= box.bottom + 1; }).length;
+  });
+  const visible = await appsVisible();
+  // A list that scrolls shows a rule above and below, so the cut-off is visible.
+  await page.waitForSelector('#facet-app .facet-options[tabindex]');
+  for (const scheme of ['light', 'dark']) {
+    await page.evaluate((s) => { document.documentElement.dataset.theme = s; }, scheme);
+    const color = await page.$eval('#facet-app .facet-options', (el) => getComputedStyle(el).borderTopColor);
+    assert.notEqual(color, 'rgba(0, 0, 0, 0)', `1440px ${scheme}: the scrolling App list has a visible border`);
+  }
+  await page.evaluate(() => { delete document.documentElement.dataset.theme; });
+  assert.ok(visible >= 4, `1440px: ${visible} apps visible before scrolling, want at least 4`);
+  const basis = await page.$eval('#facet-category .facet-options', (el) => [el.scrollHeight, el.clientHeight]);
+  assert.ok(basis[0] <= basis[1] + 1, `1440px: the five-option Inclusion basis list does not scroll (${basis})`);
+  // At 200% text size the list grows with the text, so four apps still show.
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const zoomed = await appsVisible();
+  assert.ok(zoomed >= 4, `1440px at 200% text: ${zoomed} apps visible, want at least 4`);
+  await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+  // Typing in the label find box re-renders the lists; no ResizeObserver loop may fire.
+  await page.fill('#label-find', 'acc');
+  await page.waitForTimeout(300);
+  await page.fill('#label-find', '');
+  await page.waitForTimeout(300);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test('phone table: the Sort menu replaces the header strip; headers stay for screen readers only', async () => {
+  const page = await open('/workbench', { width: 320, height: 740 });
+  const head = await page.$eval('#table thead', (t) => t.getBoundingClientRect().height);
+  assert.ok(head <= 1, `320px: the header strip takes no space (${head}px)`);
+  assert.equal(await page.locator('#table thead [role="columnheader"]').count(), 7, 'column headers remain in the table');
+  // Hidden headers are plain text: no buttons for swipe navigation to land on.
+  assert.equal(await page.locator('#table thead button').count(), 0, 'no header buttons on phones');
+  assert.deepEqual(await page.$$eval('#table th[data-key]', (t) => t.map((x) => x.textContent.trim())), ['Issue', 'App', 'State', 'Opened', 'Days to close', 'Comments']);
+  await page.selectOption('#sort', 'comments:desc');
+  assert.equal(await page.getAttribute('#table th[data-key="comments"]', 'aria-sort'), 'descending', 'the hidden header still reports the sort');
+  // Every header sort is also in the Sort menu.
+  const options = await page.$$eval('#sort option', (o) => o.map((x) => x.value.split(':')[0]));
+  for (const key of await page.$$eval('#table th[data-key]', (t) => t.map((x) => x.dataset.key))) assert.ok(options.includes(key), `Sort menu covers ${key}`);
+  const top = await page.$eval('#rows tr:first-child', (r) => r.getBoundingClientRect().top);
+  assert.ok(top <= 675, `320px: first record starts at ${top}, want <= 675`);
+  await page.close();
+  const wide = await open('/workbench', { width: 1440 });
+  assert.equal(await wide.$$eval('#table thead button', (b) => b.filter((x) => x.tabIndex >= 0).length), 6, 'desktop keeps the sort headers');
+  await wide.close();
+});
+
+test('desktop headers keep a gap between labels in every sort state', async () => {
+  // 1000px stacks the rows (results narrower than 820px), so the header row only exists as a table from 1250px.
+  for (const width of [1250, 1440, 1920]) {
+    const page = await open('/workbench', { width });
+    for (const value of await page.$$eval('#sort option', (o) => o.map((x) => x.value))) {
+      await page.selectOption('#sort', value);
+      const touching = await page.$$eval('#table thead th', (ths) => {
+        // Label glyphs plus the sort arrow: the button's content edges, found from its text and padding.
+        const boxes = ths.map((th) => {
+          const b = th.querySelector('button') || th; const cs = getComputedStyle(b);
+          const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect();
+          // The sort arrow is a ::after glyph, so measure it with the button's font plus the 4px gap.
+          const c = document.createElement('canvas').getContext('2d'); c.font = cs.font;
+          const arrow = th.hasAttribute('aria-sort') ? c.measureText('\u2193').width + parseFloat(cs.columnGap || 0) : 0;
+          // The arrow follows the label; in a right-aligned header it pushes the label left, which t.left already shows.
+          return { t: th.textContent.trim(), left: t.left, right: Math.min(t.right + arrow, th.getBoundingClientRect().right - parseFloat(cs.paddingRight)) };
+        });
+        const out = [];
+        for (let i = 1; i < boxes.length; i++) if (boxes[i].left - boxes[i - 1].right < 8) out.push(`${boxes[i - 1].t} / ${boxes[i].t}: ${Math.round(boxes[i].left - boxes[i - 1].right)}px`);
+        return out;
+      });
+      assert.deepEqual(touching, [], `${width}px sorted by ${value}`);
+    }
+    await page.close();
+  }
 });

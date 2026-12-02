@@ -1,7 +1,7 @@
 {
   "app": "issue-warehouse",
   "appVersion": null,
-  "version": "e8a1f44a0c2fd53b",
+  "version": "cd79ce593b889513",
   "files": [
     {
       "path": "index.html",
@@ -96,8 +96,8 @@
     {
       "path": "sql-workbench.js",
       "mime": "javascript",
-      "bytes": 19406,
-      "sha256": "f80bdf5b1ca141d9c63507d22092b533d36cf1443c79339dcee39f3f0f9a65ca"
+      "bytes": 19539,
+      "sha256": "43892915813d25c2d5c2b4189b279e722ce2e65cf1774bcfbf63c66306817b8e"
     },
     {
       "path": "sql-worker.js",

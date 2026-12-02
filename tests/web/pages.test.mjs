@@ -105,6 +105,31 @@ test('SQL: a query past the deadline stops the worker, says so, keeps focus, and
   await page.close();
 });
 
+test('SQL: Cancel by keyboard stops a running query, says so, returns focus to Run, and the next query runs', async () => {
+  // Same stand-in as the deadline test: a worker that never answers one marked query.
+  const page = await open('/sql', {
+    setup: (p) => p.context().route((url) => url.pathname.endsWith('/sql-worker.js') && !url.search, (route) => route.fulfill({
+      contentType: 'text/javascript',
+      body: "import './sql-worker.js?real';\nconst real = self.onmessage;\nself.onmessage = (e) => { if (e.data?.type === 'query' && String(e.data.sql).includes('hang_here')) return; return real(e); };\n",
+    })),
+  });
+  await ready(page);
+  await runByKeyboard(page, 'SELECT repo FROM issues LIMIT 1');
+  await page.fill('#sql-query', 'SELECT repo AS hang_here FROM issues LIMIT 1');
+  await page.focus('#sql-run');
+  await page.keyboard.press('Enter');
+  assert.equal(await status(page), 'Running query…');
+  await page.focus('#sql-cancel');
+  await page.keyboard.press('Enter');
+  assert.equal(await status(page), 'Query cancelled. The worker was stopped; run again to create a new worker.');
+  await ready(page);
+  assert.equal(await focused(page), 'sql-run', 'focus returns to Run after Cancel, not to the page');
+  await runByKeyboard(page, 'SELECT repo FROM issues LIMIT 2');
+  assert.equal(await status(page), '2 rows shown (1 columns). At most 500 rows can be shown.');
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
 test('SQL: copying a selected result gives its header and cells, tab-separated', async () => {
   const page = await open('/sql');
   // WebKit knows only clipboard-read.

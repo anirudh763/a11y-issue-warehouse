@@ -168,9 +168,10 @@
   }
 
   // A busy operation disables the button that started it, which drops keyboard focus to the page.
-  // When it ends, focus goes back to that button if nothing else took it.
+  // When it ends, focus goes back to that button if nothing else took it. Cancel disables itself
+  // the same way, so focus left on a disabled control counts as lost too.
   function refocus(opener) {
-    const lost = !document.activeElement || document.activeElement === document.body;
+    const lost = !document.activeElement || document.activeElement === document.body || document.activeElement.disabled;
     if (lost && opener?.isConnected && !opener.disabled) opener.focus();
   }
 

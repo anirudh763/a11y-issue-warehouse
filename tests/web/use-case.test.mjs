@@ -52,7 +52,16 @@ async function midWordBreaks(page, selector) {
 
 async function headerCollisions(page) {
   return page.$$eval('#table thead th', (ths) => {
-    const rects = ths.map((th) => { const r = document.createRange(); r.selectNodeContents(th); const b = r.getBoundingClientRect(); return { t: th.textContent.trim(), l: b.left, r: b.right }; }).filter((x) => x.r > x.l);
+    // Measure the label glyphs, not the full-width sort buttons around them.
+    const rects = ths.map((th) => {
+      const walk = document.createTreeWalker(th, NodeFilter.SHOW_TEXT); let l = Infinity; let r = -Infinity;
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (!n.textContent.trim()) continue;
+        const range = document.createRange(); range.selectNodeContents(n);
+        for (const box of range.getClientRects()) { l = Math.min(l, box.left); r = Math.max(r, box.right); }
+      }
+      return { t: th.textContent.trim(), l, r };
+    }).filter((x) => x.r > x.l);
     const out = [];
     for (let i = 1; i < rects.length; i++) if (rects[i].l - rects[i - 1].r < 8) out.push(`${rects[i - 1].t} / ${rects[i].t}: ${Math.round(rects[i].l - rects[i - 1].r)}px apart`);
     return out;

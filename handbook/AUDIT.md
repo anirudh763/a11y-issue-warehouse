@@ -127,3 +127,14 @@ focusable buttons nobody can see.
 - **Maintainer.** "Each item has a test that failed on `origin/main`. The only changed test
   string is the Copy link name in the unused `tests/web/workbench-layout.cjs`. Item (f) is a
   layout decision for the owner."
+
+### Review fixes (Fable, FIX FIRST on e84476e)
+
+| Finding | Change | Serves |
+| --- | --- | --- |
+| At 1440px, typing in the label find box raised "ResizeObserver loop completed with undelivered notifications". Marking a list as scrollable added a border, which resized the list inside its own observer. The harness only listened for `pageerror` and console errors, so tests missed it. | `helpers.mjs` now also records window `error` events. The three lists always have a 1px border, and it is transparent until the list scrolls, so their size never changes. | AD-9, AD-7 |
+| The phone sort-header strip cost 93px and 6 of 16 Tab stops, and the Sort menu already covers all six. | At 640px and below the strip is visually hidden and its buttons leave the Tab order. The column headers stay for screen readers. The first issue now starts at 661px at 320 and 637px at 390. DESIGN.md is updated. | C6, AD-6 |
+| `#copy-status:empty{display:none}` removed the live region until it had text, so the first announcement could be lost. | While it is empty, the status is taken out of the layout (`position:absolute`) but stays rendered. | AD-7 |
+| The 200px list cap was in px, so only 2 apps showed at 200% text, and the 5-option Inclusion basis list scrolled. | The caps are now in rem (13.5rem for App, 5.5rem for labels), which shows four apps at 100% and at 200% text. Inclusion basis has no cap. With filters open at 1440, the first issue ends at 839px. | C6, AD-7 |
+
+Item (f) stays declined, and Fable agrees, for the reasons given in the table above.

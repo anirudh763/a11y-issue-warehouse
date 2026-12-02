@@ -938,11 +938,19 @@
       syncCohortLinks();
       writeURL(true);
     });
-    // On phones the Sort menu covers every header sort, so the hidden header buttons leave the Tab order.
+    // On phones the Sort menu covers every header sort, so the visually hidden headers are plain
+    // text (aria-sort stays on the th); wider screens get the sort buttons back.
     const phone = matchMedia('(max-width:640px)');
-    const headerTabs = () => { for (const b of document.querySelectorAll('#table thead button')) b.tabIndex = phone.matches ? -1 : 0; };
-    phone.addEventListener('change', headerTabs);
-    headerTabs();
+    const headerMode = () => {
+      for (const th of document.querySelectorAll('#table th[data-key]')) {
+        const want = phone.matches ? 'span' : 'button';
+        const cur = th.firstElementChild;
+        if (cur.localName === want) continue;
+        cur.replaceWith(el(want, want === 'button' ? { type: 'button', text: cur.textContent } : { text: cur.textContent }));
+      }
+    };
+    phone.addEventListener('change', headerMode);
+    headerMode();
     $('copy-link').addEventListener('click', async () => {
       const status = $('copy-status');
       try {

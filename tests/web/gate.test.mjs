@@ -516,7 +516,11 @@ test('phone table: the Sort menu replaces the header strip; headers stay for scr
   const head = await page.$eval('#table thead', (t) => t.getBoundingClientRect().height);
   assert.ok(head <= 1, `320px: the header strip takes no space (${head}px)`);
   assert.equal(await page.locator('#table thead [role="columnheader"]').count(), 7, 'column headers remain in the table');
-  assert.deepEqual(await page.$$eval('#table thead button', (b) => b.filter((x) => x.tabIndex >= 0).map((x) => x.textContent)), [], 'hidden header buttons are not Tab stops');
+  // Hidden headers are plain text: no buttons for swipe navigation to land on.
+  assert.equal(await page.locator('#table thead button').count(), 0, 'no header buttons on phones');
+  assert.deepEqual(await page.$$eval('#table th[data-key]', (t) => t.map((x) => x.textContent.trim())), ['Issue', 'App', 'State', 'Opened', 'Days to close', 'Comments']);
+  await page.selectOption('#sort', 'comments:desc');
+  assert.equal(await page.getAttribute('#table th[data-key="comments"]', 'aria-sort'), 'descending', 'the hidden header still reports the sort');
   // Every header sort is also in the Sort menu.
   const options = await page.$$eval('#sort option', (o) => o.map((x) => x.value.split(':')[0]));
   for (const key of await page.$$eval('#table th[data-key]', (t) => t.map((x) => x.dataset.key))) assert.ok(options.includes(key), `Sort menu covers ${key}`);

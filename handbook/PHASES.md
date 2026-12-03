@@ -35,7 +35,7 @@ Branch `feat/ui-linear-explorer`.
 Branch `chore/ci-vercel-readme`.
 
 - Start from merged main without pulling in the draft. Add `.vercelignore` and `vercel.json` for Git-connected Vercel static serving, route rewrites, Wasm MIME and response headers. Point canonical and share-card metadata to Vercel. Configure the proposed explorer paths to work after the owner merges that draft. Verify the production build and obtain a separate Git-connected preview for the explorer branch.
-- Rewrite README and the interview brief with linked measured evidence. Move current reference material to the handbook and optional service proposals out of the front door. Fix moved links in files, including policy and workflow documentation.
+- Rewrite README with linked measured evidence. Move current reference material to the handbook and optional service proposals out of the front door. Fix moved links in files, including policy and workflow documentation.
 - Verify live search, a download, real browser SQL and responsive widths. Set the GitHub homepage to the verified production URL. Merge after CI succeeds and verify production on the merged commit.
 
 ## Baseline audit

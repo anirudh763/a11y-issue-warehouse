@@ -62,4 +62,4 @@ Every CueReport study issue matches a warehouse record by repository and number,
 
 Start with a human-labelled sample. Have reviewers use a shared rubric across repositories, compare their decisions, and estimate how often the selection rules miss relevant issues or include unrelated records.
 
-Built with AI assistance (Claude). See the [architecture](handbook/ARCHITECTURE.md) and [MIT code licence](LICENSE) for more context. Issue text remains subject to its authors’ rights. [Data and removal policy](handbook/DATA.md)
+See the [architecture](handbook/ARCHITECTURE.md) and [MIT code licence](LICENSE) for more context. Issue text remains subject to its authors’ rights. [Data and removal policy](handbook/DATA.md)

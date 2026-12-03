@@ -16,7 +16,7 @@
   and response headers. Update canonical and share metadata, remove cross-app links
   from the public interface and refresh the offline cache.
 - Document the snapshot and its limits in a shorter README. Move technical references
-  to the handbook and optional services to [proposals](proposals/README.md).
+  to the handbook and optional services to [proposals](handbook/proposals/README.md).
 
 - Add `make all` for the offline rebuild, report missing GitHub credentials and network
   failures during collection, and use Playwright's browser by default in standalone tests.

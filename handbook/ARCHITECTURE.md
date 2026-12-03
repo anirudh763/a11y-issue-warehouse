@@ -168,7 +168,7 @@ become rows in the published projection.
 ## Deferred
 
 - **Hosted accounts, sync and private backlogs.** The code exists in `docs/` and
-  `tools/http_server.py`, but it is unlinked from the public site. See `proposals/`.
+  `tools/http_server.py`, but it is unlinked from the public site. See `handbook/proposals/`.
 - **A refreshed snapshot.** This needs a deliberate `make data` run and review of the changed counts.
 - **Human-labelled ground truth.** This is the README's next step. Until then AD-4 holds.
 - **A custom domain and analytics.** Neither is configured, and AD-3 forbids sending payloads.
